@@ -17,7 +17,7 @@ const Sets = {};
     ask: i => `Unde este capitala <b>${i.label}</b>?`, q: "Ce capitală este marcată?",
     setup: m => { m.show("micro", false); m.show("ovl", false); m.countryLabels(); } };
   S["eu-terr"] = { grp: "eu", label: "Teritorii speciale", icon: "🏳️", map: "eu", kind: "shape", noun: "teritoriul",
-    items: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => ({ id: t.id, label: t.n, info: `<h3>${t.n}</h3><div class="muted">Aparține: <b>${t.of}</b></div><p class="small">${t.x}</p>` })),
+    items: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => ({ id: t.id, label: t.n, info: `<h3>${t.n}</h3><div class="muted">${t.k} · aparține: <b>${t.of}</b></div><p class="small">${t.x}</p>` })),
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce teritoriu special este marcat?",
     setup: m => { m.show("caps", false); m.host.classList.add("terr-mode"); } };
   S["ro-jud"] = { grp: "ro", label: "Județele", icon: "🧩", map: "ro", kind: "shape", noun: "județul",

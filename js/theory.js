@@ -41,7 +41,7 @@ Theory.eu = function (body) {
       <rect x="160" y="10" width="80" height="100" rx="6" fill="#d6bde6" stroke="#6f6274"/><text x="200" y="102" text-anchor="middle">Rusia</text><rect x="252" y="38" width="40" height="34" rx="4" fill="#d6bde6" stroke="#6f6274" stroke-dasharray="4 3"/><text x="272" y="88" text-anchor="middle" font-size="9">Kaliningrad</text><line x1="240" y1="55" x2="252" y2="55" stroke="#6f6274" stroke-dasharray="3 3"/></svg>
       <p><b>Enclavă</b>: un stat întreg înconjurat de alt stat, ca <b>Vatican</b> și <b>San Marino</b> (în Italia). <b>Exclavă</b>: o bucată a unui stat, despărțită de el, ca <b>Kaliningrad</b> (Rusia).</p></div>
   </section>
-  <section class="tsec"><h2>Teritorii speciale</h2><div class="grid g3">${GEO.TERRITORIES.map(t => `<button class="tcard" data-go="${t.id}"><b>${t.n}</b><span>${t.of}</span></button>`).join("")}</div></section>
+  <section class="tsec"><h2>Teritorii speciale</h2><p class="muted" style="margin-top:-6px">Bucăți din Europa care nu sunt state obișnuite: insule cu guvern propriu, baze militare, teritorii disputate. Apasă pe un card ca să-l vezi pe hartă.</p><div class="grid g3 tcards">${GEO.TERRITORIES.map(t => `<button class="tcard" data-go="${t.id}"><span class="tk">${t.k}</span><b>${t.n}</b><span class="tof">Aparține: <em>${t.of}</em>${t.cap && t.cap !== "—" ? ` · capitala <em>${t.cap}</em>` : ""}</span><span class="tx">${t.x}</span></button>`).join("")}</div></section>
   <section class="tsec"><h2>Toate țările</h2><input class="search" id="q" placeholder="Caută țară sau capitală…"><div class="ctable" id="ct"></div></section>
   ${practiceHtml(["eu-tari", "eu-cap", "eu-terr"])}`;
   let mode = "reg", sel = null;
@@ -51,7 +51,7 @@ Theory.eu = function (body) {
       <div class="kvgrid"><div><small>Capitala</small><b>${c.cap}</b></div><div><small>Guvernământ</small><b>${c.gov === "M" ? "Monarhie" : "Republică"}</b></div><div><small>Vecini</small><b>${c.nb.length}</b></div></div>
       <p class="small muted" style="margin:10px 0 4px">Vecinii (apasă ca să sari la ei):</p><div class="chips">${c.nb.length ? c.nb.map(n => `<span class="chip" data-go="${n}">${GEO.flag(n)} ${GEO.CMAP[n].short}</span>`).join("") : "<span class='muted small'>niciunul pe uscat (insulă)</span>"}</div>
       ${c.ex.length ? `<ul class="factlist">${c.ex.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}`; }
-    const t = GEO.TMAP[id]; if (t) { sel = null; mapSel(id); return `<span class="pill">Teritoriu special</span><h3>${t.n}</h3><div class="kvgrid"><div><small>Aparține</small><b>${t.of}</b></div><div><small>Capitală</small><b>${t.cap}</b></div></div><p>${t.x}</p>`; }
+    const t = GEO.TMAP[id]; if (t) { sel = null; mapSel(id); $$(".tcard", body).forEach(x => x.classList.toggle("on", x.dataset.go === id)); return `<span class="pill">${t.k}</span><h3>${t.n}</h3><div class="kvgrid"><div><small>Aparține</small><b>${t.of}</b></div><div><small>Capitală</small><b>${t.cap}</b></div></div><p>${t.x}</p>`; }
     return null;
   };
   const m = explorer($("#ex", body), { type: "eu", tools: `<div class="seg" id="mode"><button data-m="reg" class="on">Regiuni</button><button data-m="gov">Guvernământ</button><button data-m="nb">Vecini</button></div><label class="chk small"><input type="checkbox" id="lb" checked> Nume</label><label class="chk small"><input type="checkbox" id="cp"> Capitale</label>`,

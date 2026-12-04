@@ -66,21 +66,21 @@ GEO.COUNTRIES.forEach(c=>{c.nb=c.nb.slice()});
 
 /* ---------- Teritorii speciale ---------- */
 GEO.TERRITORIES = [
- {id:"GRL",n:"Groenlanda",of:"Danemarca",cap:"Nuuk",x:"Teritoriu dependent de Danemarca. A ieșit din Comunitatea Economică Europeană în 1985 (Tratatul Groenlandei)."},
- {id:"FRO",n:"Insulele Faroe",of:"Danemarca",cap:"Tórshavn",x:"Teritoriu autonom al Danemarcii; ~90% populație băștinașă."},
- {id:"NJM",n:"Jan Mayen",of:"Norvegia",cap:"—",x:"Insulă vulcanică norvegiană, în Oceanul Arctic."},
- {id:"NSV",n:"Svalbard",of:"Norvegia",cap:"Longyearbyen",x:"Arhipelag norvegian în Oceanul Arctic; baze militare/științifice."},
- {id:"IMN",n:"Insula Man",of:"Regatul Unit",cap:"Douglas",x:"Dependență a Coroanei britanice, între Irlanda și Marea Britanie; în caiet: „au fost prizonieri de război”."},
- {id:"JEY",n:"Jersey (Insulele Normande)",of:"Regatul Unit",cap:"Saint Helier",x:"Insulele Normande sunt între Marea Britanie și Franța."},
- {id:"GGY",n:"Guernsey (Insulele Normande)",of:"Regatul Unit",cap:"Saint Peter Port",x:"Insulele Normande sunt între Marea Britanie și Franța."},
- {id:"GIB",n:"Gibraltar",of:"Regatul Unit",cap:"Gibraltar",x:"Fost spaniol, trecut la britanici (Tratatul de la Utrecht, 1713). Dacă s-ar închide strâmtoarea, s-ar bloca navigația între Atlantic și Mediterană."},
- {id:"ALD",n:"Insulele Åland",of:"Finlanda",cap:"Mariehamn",x:"Fost ale Suediei, azi ale Finlandei. Se vorbește suedeza; paradis fiscal."},
- {id:"ESB",n:"Dekelia (bază militară britanică)",of:"Regatul Unit (în Cipru)",cap:"—",x:"Bază militară suverană britanică, în Cipru."},
- {id:"WSB",n:"Akrotiri (bază militară britanică)",of:"Regatul Unit (în Cipru)",cap:"—",x:"Bază militară suverană britanică, în Cipru."},
- {id:"CYN",n:"Ciprul de Nord",of:"Republica Autonomă Turcă a Ciprului de Nord",cap:"Nicosia de Nord",x:"Partea nordică a insulei Cipru, sub control turc."},
- {id:"Crimea",n:"Crimeea",of:"Rusia / Ucraina",cap:"Simferopol",x:"„Dată cadou” Ucrainei în 1954; nu a fost niciodată independentă."},
- {id:"Kaliningrad",n:"Kaliningrad",of:"Federația Rusă (exclavă)",cap:"Kaliningrad",x:"Exclavă: teritoriu rusesc separat de Rusia, între Polonia și Lituania."},
- {id:"athos",n:"Muntele Athos",of:"Grecia",cap:"Karyes",x:"Stat teocratic monahal. Femeilor nu le este permis accesul."}
+ {id:"GRL",n:"Groenlanda",of:"Danemarca",cap:"Nuuk",k:"Teritoriu autonom",x:"Cea mai mare insulă din lume, între Atlantic și Oceanul Arctic (geografic ține de America de Nord). Are guvern propriu, dar aparține Danemarcei. A ieșit din Comunitatea Economică Europeană în 1985, prin Tratatul Groenlandei."},
+ {id:"FRO",n:"Insulele Faroe",of:"Danemarca",cap:"Tórshavn",k:"Teritoriu autonom",x:"Arhipelag în Atlanticul de Nord, între Scoția, Islanda și Norvegia. Are parlament propriu și nu face parte din UE, deși Danemarca face. În caiet: ~90% populație băștinașă."},
+ {id:"NJM",n:"Jan Mayen",of:"Norvegia",cap:"—",k:"Insulă a Norvegiei",x:"Insulă vulcanică izolată în Oceanul Arctic, la nord-est de Islanda. Nu are locuitori permanenți, doar personalul unei stații meteo. Face parte direct din Norvegia."},
+ {id:"NSV",n:"Svalbard",of:"Norvegia",cap:"Longyearbyen",k:"Arhipelag al Norvegiei",x:"Arhipelag în Oceanul Arctic, la jumătatea drumului dintre Norvegia și Polul Nord. Are stații științifice și mine de cărbune. În caiet: „baze militare”; de fapt, prin Tratatul Svalbard (1920) arhipelagul e demilitarizat."},
+ {id:"IMN",n:"Insula Man",of:"Regatul Unit",cap:"Douglas",k:"Dependență a Coroanei britanice",x:"Insulă în Marea Irlandei, între Marea Britanie și Irlanda. Nu face parte din Regatul Unit: are parlament propriu, dar regele britanic e conducătorul ei, iar Londra se ocupă de apărare. În caiet: „au fost prizonieri de război” (în ambele războaie mondiale au fost lagăre pe insulă)."},
+ {id:"JEY",n:"Jersey (Insulele Normande)",of:"Regatul Unit",cap:"Saint Helier",k:"Dependență a Coroanei britanice",x:"Cea mai mare dintre Insulele Normande, în Canalul Mânecii, lângă coasta Franței (Normandia). Ca Insula Man, are guvern propriu și nu face parte din Regatul Unit, dar ține de Coroana britanică. În caiet: „între Regat și Franța”."},
+ {id:"GGY",n:"Guernsey (Insulele Normande)",of:"Regatul Unit",cap:"Saint Peter Port",k:"Dependență a Coroanei britanice",x:"A doua mare insulă din Insulele Normande, în Canalul Mânecii, lângă coasta Franței. Are guvern propriu și ține de Coroana britanică, la fel ca Jersey."},
+ {id:"GIB",n:"Gibraltar",of:"Regatul Unit",cap:"Gibraltar",k:"Teritoriu britanic de peste mări",x:"Peninsulă mică, cu o stâncă uriașă, în sudul Spaniei, la strâmtoarea Gibraltar. A fost spaniolă și a trecut la britanici prin Tratatul de la Utrecht (1713); Spania o cere înapoi și azi. Dacă s-ar închide strâmtoarea, s-ar bloca navigația între Atlantic și Mediterană."},
+ {id:"ALD",n:"Insulele Åland",of:"Finlanda",cap:"Mariehamn",k:"Regiune autonomă a Finlandei",x:"Arhipelag cu peste 6.000 de insule, între Suedia și Finlanda, la intrarea în Golful Botnic. A fost al Suediei, azi e al Finlandei, dar locuitorii vorbesc suedeza. E demilitarizat și are taxe speciale (în caiet: „paradis fiscal”)."},
+ {id:"ESB",n:"Dekelia (bază militară britanică)",of:"Regatul Unit (în Cipru)",cap:"—",k:"Bază militară britanică",x:"Zonă din sud-estul Ciprului, lângă Larnaca, rămasă Marii Britanii când Ciprul a devenit independent (1960). E teritoriu britanic, nu cipriot."},
+ {id:"WSB",n:"Akrotiri (bază militară britanică)",of:"Regatul Unit (în Cipru)",cap:"—",k:"Bază militară britanică",x:"Zonă din sudul Ciprului, lângă Limassol, cu un aeroport militar britanic. La fel ca Dekelia, a rămas britanică după independența Ciprului (1960)."},
+ {id:"CYN",n:"Ciprul de Nord",of:"Republica Turcă a Ciprului de Nord",cap:"Nicosia de Nord",k:"Stat recunoscut doar de Turcia",x:"Partea de nord a insulei Cipru, ocupată de armata Turciei din 1974. S-a declarat stat în 1983, dar doar Turcia îl recunoaște; pentru restul lumii e parte a Ciprului. Capitala Nicosia e împărțită în două. În caiet: „Republica Autonomă Turcă a Ciprului de Nord”."},
+ {id:"Crimea",n:"Crimeea",of:"Rusia / Ucraina",cap:"Simferopol",k:"Teritoriu disputat",x:"Peninsulă în nordul Mării Negre. Aparține Ucrainei, dar Rusia a anexat-o în 2014, iar majoritatea statelor nu recunosc anexarea. În 1954, URSS a trecut-o de la Rusia la Ucraina (în caiet: „dată cadou Ucrainei”; „nu a putut fi niciodată independentă”)."},
+ {id:"Kaliningrad",n:"Kaliningrad",of:"Federația Rusă (exclavă)",cap:"Kaliningrad",k:"Exclavă a Rusiei",x:"Bucată din Rusia la Marea Baltică, între Polonia și Lituania, fără graniță cu restul Rusiei. Până în 1945 a fost orașul german Königsberg (Prusia Orientală)."},
+ {id:"athos",n:"Muntele Athos",of:"Grecia",cap:"Karyes",k:"Republică monahală autonomă",x:"Peninsulă în nordul Greciei, cu 20 de mănăstiri ortodoxe. Se conduce singură, dar ține de Grecia (în caiet: „statul teocrat al Sfântului Munte Athos”). Femeilor nu le este permis accesul."}
 ];
 GEO.TMAP={};GEO.TERRITORIES.forEach(t=>GEO.TMAP[t.id]=t);
 

@@ -366,7 +366,13 @@ section{margin:0 0 36px}
 .st.gap{flex:.55;color:var(--ink3);font-size:13.5px;font-weight:600}
 .st.gap i{visibility:hidden}
 .tcard{border:1px solid var(--line);background:#fff;border-radius:8px;padding:12px 14px;text-align:left;transition:.12s}
-.tcard:hover{border-color:var(--blue);background:var(--blueL)} .tcard b{display:block;font-size:16px} .tcard span{font-size:14px;color:var(--ink2)}
+.tcards{align-items:stretch}
+.tcard{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px 16px 16px;font:inherit;color:inherit;cursor:pointer;border-top:4px solid var(--deep)}
+.tcard:hover{border-color:var(--blue);background:var(--blueL)} .tcard.on{border-color:var(--red);box-shadow:0 0 0 2px var(--red) inset}
+.tcard .tk{font:600 12.5px/1 var(--disp);text-transform:uppercase;letter-spacing:.07em;color:var(--red)}
+.tcard b{display:block;font:700 21px/1.12 var(--disp)}
+.tcard .tof{font-size:14px;color:var(--ink2)} .tcard .tof em{font-style:normal;font-weight:700;color:var(--ink)}
+.tcard .tx{font-size:14.5px;line-height:1.45;color:var(--ink);border-top:1px solid var(--line);padding-top:8px;margin-top:2px}
 .ctable{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:0 24px;max-height:460px;overflow:auto}
 .crow{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:9px 4px;text-align:left}
 .crow:hover{background:var(--blueL)} .crow span:last-child{color:var(--ink2);font-size:14.5px}
