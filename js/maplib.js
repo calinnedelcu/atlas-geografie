@@ -13,18 +13,18 @@ class GeoMap {
     this.k = 1; this.tx = 0; this.ty = 0; this.minK = 1; this.maxK = 16;
     this.items = new Map(); this.scaled = []; this.labels = []; this.pos = {};
     host.classList.add("mapwrap"); if (opts.static) host.classList.add("static");
-    host.innerHTML = "";
-    this.svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "map", preserveAspectRatio: "xMidYMid meet" }, host);
+    host.innerHTML = ""; host.style.setProperty("--ar", (W / H).toFixed(4));
+    this.svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "map", preserveAspectRatio: opts.slice ? "xMidYMid slice" : "xMidYMid meet" }, host);
     const defs = el("defs", {}, this.svg);
-    defs.innerHTML = `<linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7ecf8"/><stop offset="1" stop-color="#b9dcf1"/></linearGradient>
-      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff6e3"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e8a838" stroke-width="2.4"/></pattern>`;
+    defs.innerHTML = `<linearGradient id="seaG" x1="0" y1="0" x2=".35" y2="1"><stop offset="0" stop-color="#b4d9f0"/><stop offset="1" stop-color="#93c4e6"/></linearGradient>
+      <pattern id="relH" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><rect width="5" height="5" fill="#dcc497"/><line x1="0" y1="0" x2="0" y2="5" stroke="#c9ab78" stroke-width="1.6"/></pattern>`;
     el("rect", { x: -W, y: -H, width: W * 3, height: H * 3, fill: "url(#seaG)", class: "seabg" }, this.svg);
     this.vp = el("g", { class: "vp" }, this.svg);
     this.layers = {};
     if (!opts.static) {
       this.tip = document.createElement("div"); this.tip.className = "maptip"; host.appendChild(this.tip);
       const ctl = document.createElement("div"); ctl.className = "mapctl";
-      ctl.innerHTML = `<button data-z="in" title="Mărește">+</button><button data-z="out" title="Micșorează">−</button><button data-z="reset" title="Toată harta">⤢</button>`;
+      ctl.innerHTML = `<button data-z="in" title="Mărește" aria-label="Mărește">${icon("zoomin")}</button><button data-z="out" title="Micșorează" aria-label="Micșorează">${icon("zoomout")}</button><button data-z="reset" title="Toată harta" aria-label="Toată harta">${icon("fit")}</button>`;
       host.appendChild(ctl);
       ctl.addEventListener("click", e => {
         const b = e.target.closest("button"); if (!b) return;
@@ -36,6 +36,11 @@ class GeoMap {
     }
   }
   layer(name) { if (!this.layers[name]) this.layers[name] = el("g", { class: "L-" + name }, this.vp); return this.layers[name]; }
+  /* linii de apă de-a lungul coastei (ca în atlase): 3 contururi albe, tot mai late, sub uscat */
+  coast(ds) {
+    const d = ds.join(""); const g = el("g", { class: "L-coast" }); this.vp.insertBefore(g, this.vp.firstChild);
+    [[16, .16], [9.5, .26], [4, .5]].forEach(([w, o]) => el("path", { d, fill: "none", stroke: "#fff", "stroke-opacity": o, "stroke-width": w, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" }, g));
+  }
   _reg(id, key, node) {
     let it = this.items.get(id); if (!it) { it = { paths: [], dots: [], labels: [], groups: [] }; this.items.set(id, it); }
     it[key].push(node);
@@ -64,7 +69,7 @@ class GeoMap {
   /* etichetă cu prioritate; se ascunde dacă se suprapune */
   addLabel(id, text, x, y, size, prio = 0, cls = "") {
     const t = el("text", { x, y, class: "lbl " + cls, "data-for": id, "text-anchor": "middle", "dominant-baseline": "central" }, this.layer("labels"));
-    t.textContent = text; const L = { t, id, text, x, y, size, prio, on: true }; this.labels.push(L); this._reg(id, "labels", t);
+    t.textContent = text; const L = { t, id, text, x, y, size, prio, on: true, cw: /\bup\b/.test(cls) ? .64 : .5 }; this.labels.push(L); this._reg(id, "labels", t);
     return L;
   }
   clearLabels() { this.labels.forEach(l => l.t.remove()); this.labels = []; this.items.forEach(it => it.labels = []); }
@@ -74,7 +79,7 @@ class GeoMap {
     for (const L of sorted) {
       const fs = L.size * s; L.t.style.fontSize = fs + "px";
       if (L.force) { L.t.style.display = ""; continue; }
-      const w = L.text.length * fs * 0.56 + 4 * s, h = fs * 1.15;
+      const w = L.text.length * fs * L.cw + 5 * s, h = fs * 1.15;
       const b = [L.x - w / 2, L.y - h / 2, L.x + w / 2, L.y + h / 2];
       const hit = placed.some(p => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
       L.t.style.display = hit || this.labelsOff ? "none" : ""; if (!hit) placed.push(b);
@@ -191,13 +196,33 @@ class GeoMap {
   _hideTip() { if (this.tip) this.tip.style.display = "none"; if (this._hid) { this.cls(this._hid, "hov", false); this._hid = null; } }
 }
 
+/* ---------- Culori de atlas: vecinii nu au aceeași culoare ---------- */
+const ATLAS = ["#f3c98b", "#efe08a", "#b9d98f", "#e9b3c8", "#b8c6ea", "#f0a98f", "#a9d8cf", "#d6bde6"];
+function atlasColors(ids, nbOf, n = 6) {
+  const order = ids.slice().sort((a, b) => nbOf(b).length - nbOf(a).length); const col = {}; const used = new Array(n).fill(0);
+  order.forEach(id => { const taken = new Set(nbOf(id).map(x => col[x]).filter(x => x != null)); let best = -1; for (let c = 0; c < n; c++) if (!taken.has(c) && (best < 0 || used[c] < used[best])) best = c; if (best < 0) best = 0; col[id] = best; used[best]++; });
+  const out = {}; ids.forEach(id => out[id] = ATLAS[col[id]]); return out;
+}
+/* vecinătăți din geometrie (vârfuri apropiate), pentru județe */
+function adjFromPaths(list, eps = 2.2) {
+  const pts = list.map(x => { const a = x.d.match(/-?\d+(\.\d+)?/g).map(Number); const r = []; for (let i = 0; i + 1 < a.length; i += 2) r.push([a[i], a[i + 1]]); return r; });
+  const grid = new Map(); const key = (x, y) => Math.floor(x / eps) + "," + Math.floor(y / eps);
+  pts.forEach((ps, k) => ps.forEach(([x, y]) => { const kk = key(x, y); if (!grid.has(kk)) grid.set(kk, new Set()); grid.get(kk).add(k); }));
+  const cnt = list.map(() => new Map());
+  pts.forEach((ps, k) => ps.forEach(([x, y]) => { const gx = Math.floor(x / eps), gy = Math.floor(y / eps); const seen = new Set(); for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const c = grid.get((gx + dx) + "," + (gy + dy)); if (c) c.forEach(o => { if (o !== k && !seen.has(o)) { seen.add(o); cnt[k].set(o, (cnt[k].get(o) || 0) + 1); } }); } }));
+  const adj = {}; list.forEach((x, k) => adj[x.id] = [...cnt[k]].filter(([o, c]) => c >= 3).map(([o]) => list[o].id)); return adj;
+}
+
 /* ---------- Constructori ---------- */
+let _euCol = null, _roCol = null;
 function buildEuropeMap(host, opts = {}) {
   const M = window.MAP_EU; const m = new GeoMap(host, M.W, M.H, opts);
   m.host.classList.add("m-eu");
   M.context.forEach(d => m.addShape("ctx", d, "ctx", "ctx"));
-  M.units.forEach(u => { m.addShape(u.id, u.d, "units", "country"); m.pos[u.id] = [u.cx, u.cy]; });
+  if (!_euCol) _euCol = atlasColors(M.units.map(u => u.id), id => (GEO.CMAP[id] ? GEO.CMAP[id].nb : []).filter(x => M.units.some(u => u.id === x)), 5);
+  M.units.forEach(u => { const p = m.addShape(u.id, u.d, "units", "country"); p.style.fill = _euCol[u.id]; m.pos[u.id] = [u.cx, u.cy]; });
   M.territories.forEach(u => { m.addShape(u.id, u.d, "terr", "terr"); m.pos[u.id] = [u.cx, u.cy]; });
+  m.coast([...M.context, ...M.units.map(u => u.d), ...M.territories.map(u => u.d)]);
   if (M.overlays.Crimea) m.addShape("Crimea", M.overlays.Crimea, "ovl", "ovl");
   if (M.overlays.Kaliningrad) m.addShape("Kaliningrad", M.overlays.Kaliningrad, "ovl", "ovl");
   m.addDot("athos", M.overlays.athos[0], M.overlays.athos[1], 4.4, "ovl", "mk", 11);
@@ -205,41 +230,44 @@ function buildEuropeMap(host, opts = {}) {
   M.caps.forEach(c => m.addDot("cap:" + c.id, c.x, c.y, 3.4, "caps", "cap", 10));
   const I = M.inset, ix = 8, iy = M.H - I.h - 8;
   const g = el("g", { transform: `translate(${ix},${iy})`, class: "inset" }, m.layer("inset"));
-  el("rect", { width: I.w, height: I.h, rx: 8, class: "insetbg" }, g);
+  el("rect", { width: I.w, height: I.h, class: "insetbg" }, g);
   I.context.forEach(d => el("path", { d, class: "shp ctx", "fill-rule": "evenodd" }, g));
   I.territories.forEach(t => { const p = el("path", { d: t.d, class: "shp terr", "data-id": t.id, "fill-rule": "evenodd" }, g); m._reg(t.id, "paths", p); m.pos[t.id] = [t.cx + ix, t.cy + iy]; });
-  el("text", { x: 10, y: 16, class: "insetlbl" }, g).textContent = "Arctica (decupaj)";
-  m.data = M;
+  el("text", { x: 9, y: 17, class: "insetlbl" }, g).textContent = "Arctica";
+  m.data = M; m.baseFill = id => _euCol[id];
   m.countryLabels = (fn = id => GEO.CMAP[id].short || GEO.CMAP[id].n) => {
-    M.units.forEach(u => { if (!GEO.CMAP[u.id]) return; const big = u.area > 600; m.addLabel(u.id, fn(u.id), u.cx, u.cy, big ? 13 : 11, u.area, "cl"); });
+    M.units.forEach(u => { if (!GEO.CMAP[u.id]) return; const big = u.area > 600; m.addLabel(u.id, fn(u.id), u.cx, u.cy, big ? 14 : 11.5, u.area, "cl up"); });
     m.relayout();
   };
-  m.capLabels = () => { M.caps.forEach(c => { const C = GEO.CMAP[c.id]; m.addLabel("cap:" + c.id, C.cap, c.x, c.y - 9, 9.5, 0.5, "capl"); }); m.relayout(); };
+  m.capLabels = () => { M.caps.forEach(c => { const C = GEO.CMAP[c.id]; m.addLabel("cap:" + c.id, C.cap, c.x, c.y - 9, 10, 0.5, "capl"); }); m.relayout(); };
   return m;
 }
 function buildRomaniaMap(host, opts = {}) {
   const M = window.MAP_RO; const m = new GeoMap(host, M.W, M.H, opts);
   m.host.classList.add("m-ro");
   M.context.forEach(d => m.addShape("ctx", d, "ctx", "ctx"));
-  M.counties.forEach(c => { m.addShape(c.id, c.d, "units", "county"); m.pos[c.id] = [c.cx, c.cy]; });
+  if (!_roCol) { const adj = adjFromPaths(M.counties); _roCol = atlasColors(M.counties.map(c => c.id), id => adj[id] || [], 5); }
+  M.counties.forEach(c => { const p = m.addShape(c.id, c.d, "units", "county"); p.style.fill = _roCol[c.id]; m.pos[c.id] = [c.cx, c.cy]; });
+  m.coast([...M.context, ...M.counties.map(c => c.d)]);
   M.rivers.forEach(r => m.addLine("r:" + r.id, r.d, "rivers", "river" + (r.id === "Dunăre" ? " dunare" : "")));
   M.caps.forEach(c => m.addDot("seat:" + c.id, c.x, c.y, 4.4, "caps", "cap", 12));
-  /* vecini și Marea Neagră */
-  [["Ucraina", 560, 40], ["Rep. Moldova", 870, 250], ["Ungaria", 95, 210], ["Serbia", 120, 560], ["Bulgaria", 600, 690], ["Marea Neagră", 915, 610]].forEach(([n, x, y]) => { const t = el("text", { x, y, class: "geo-lbl" + (n === "Marea Neagră" ? " sea" : "") }, m.layer("geo")); t.textContent = n; });
+  [["UCRAINA", 560, 40], ["REP. MOLDOVA", 872, 250], ["UNGARIA", 95, 210], ["SERBIA", 120, 560], ["BULGARIA", 600, 690], ["Marea Neagră", 925, 610]].forEach(([n, x, y]) => { const t = el("text", { x, y, class: "geo-lbl" + (n === "Marea Neagră" ? " sea" : ""), "text-anchor": "middle" }, m.layer("geo")); t.textContent = n; });
   m.countyLabels = (fn, size = 13) => { M.counties.forEach(c => m.addLabel(c.id, fn(c.id), c.cx, c.cy, c.id === "B" || c.id === "IF" ? 9 : size, 10, "cl")); m.relayout(); };
   m.seatLabels = () => { M.caps.forEach(c => { const k = GEO.KMAP[c.id]; m.addLabel("seat:" + c.id, k.seat, c.x, c.y - 11, 10.5, 5, "capl"); }); m.relayout(); };
-  m.data = M;
+  m.data = M; m.baseFill = id => _roCol[id];
   return m;
 }
 /* harta fizică: oceane, mări, uscat, lacuri, fluvii, peninsule, insule, strâmtori */
+const SEA_TONES = ["#8ec5ea", "#a9d6f2", "#7fb8e3", "#b7def4", "#97c9ec", "#71b0df", "#a2cdee", "#86bfe6"];
 function buildPhysMap(host, opts = {}) {
   const P = window.MAP_WATER; const E = window.MAP_EU; const m = new GeoMap(host, P.W, P.H, opts);
   m.host.classList.add("m-phys");
   P.oceans.forEach(o => { m.addShape(o.id, o.d, "oceans", "ocean"); if (o.x != null) m.pos[o.id] = [o.x, o.y]; });
-  const SEAC = ["#7fb6e3", "#6fc3c4", "#93a7e6", "#79c0a4", "#a3c8ef", "#5fa3d6", "#8fd0e0", "#b0b9ec"];
-  P.seas.forEach((s, i) => { const p = m.addShape(s.id, s.d, "seas", "sea" + (s.gulf ? " gulf" : "")); p.style.setProperty("--sf", SEAC[i % SEAC.length]); m.pos[s.id] = [s.x, s.y]; });
-  P.land.forEach(d => m.addShape("land", d, "land", "landp"));
-  E.units.forEach(u => el("path", { d: u.d, class: "border", "fill-rule": "evenodd" }, m.layer("borders")));
+  P.seas.forEach((s, i) => { const p = m.addShape(s.id, s.d, "seas", "sea" + (s.gulf ? " gulf" : "")); p.style.setProperty("--sf", SEA_TONES[i % SEA_TONES.length]); m.pos[s.id] = [s.x, s.y]; });
+  const land = P.land.join(""); m.addShape("land", land, "land", "landp");
+  m.coast([land]);
+  P.relief.forEach(r => el("path", { d: r.d, class: "relief" }, m.layer("relief")));
+  el("path", { d: E.units.map(u => u.d).join(""), class: "border", "fill-rule": "evenodd" }, m.layer("borders"));
   P.lakes.forEach(l => { m.addShape("l:" + l.id, l.d, "lakes", "lake"); m.pos["l:" + l.id] = [l.cx, l.cy]; });
   P.pens.forEach(p => { m.addShape(p.id, p.d, "pens", "pen"); m.pos[p.id] = [p.x, p.y]; });
   P.isls.forEach(p => { m.addShape(p.id, p.d, "isls", "isl"); m.pos[p.id] = [p.x, p.y]; });
@@ -248,12 +276,12 @@ function buildPhysMap(host, opts = {}) {
   m.data = P;
   m.physLabels = (cats) => {
     const add = (id, n, x, y, size, prio, cls) => m.addLabel(id, n, x, y, size, prio, cls);
-    if (cats.includes("seas")) { P.seas.forEach(s => add(s.id, s.n, s.x, s.y, s.area > 0.02 ? 13 : 10.5, 100 + s.area * 1000, "seal")); P.oceans.forEach(o => o.x != null && add(o.id, o.n, o.x, o.y, 15, 200, "seal oc")); }
-    if (cats.includes("pens")) P.pens.forEach(p => add(p.id, p.n.replace("Peninsula ", "P. "), p.x, p.y, 11, 60, "penl"));
-    if (cats.includes("isls")) P.isls.forEach(p => add(p.id, p.n, p.x, p.y - 10, 10, 40, "isll"));
-    if (cats.includes("straits")) P.straits.forEach(s => add(s.id, s.n.replace("Strâmtoarea ", "Str. "), s.x, s.y - 12, 10, 50, "strl"));
-    if (cats.includes("lakes")) P.lakes.forEach(l => { const L = GEO.LAKES.find(x => x.id === l.id); if (L) add("l:" + l.id, L.n, l.cx, l.cy - 10, 10, 30, "lakel"); });
-    if (cats.includes("rivers")) P.rivers.forEach(r => { const R = GEO.ERMAP[r.id]; if (!R) return; const c = m.center("rv:" + r.id); if (c) add("rv:" + r.id, R.n, c[0], c[1] - 9, 10.5, 45, "rivl"); });
+    if (cats.includes("seas")) { P.seas.forEach(s => add(s.id, s.n, s.x, s.y, s.area > 0.02 ? 13.5 : 11, 100 + s.area * 1000, "seal")); P.oceans.forEach(o => o.x != null && add(o.id, o.n.toUpperCase(), o.x, o.y, 14, 200, "seal oc up")); }
+    if (cats.includes("pens")) P.pens.forEach(p => add(p.id, p.n.replace("Peninsula ", "P. "), p.x, p.y, 12, 60, "penl"));
+    if (cats.includes("isls")) P.isls.forEach(p => add(p.id, p.n, p.x, p.y - 10, 11, 40, "isll"));
+    if (cats.includes("straits")) P.straits.forEach(s => add(s.id, s.n.replace("Strâmtoarea ", "Str. "), s.x, s.y - 12, 11, 50, "strl"));
+    if (cats.includes("lakes")) P.lakes.forEach(l => { const L = GEO.LAKES.find(x => x.id === l.id); if (L) add("l:" + l.id, L.n, l.cx, l.cy - 10, 11, 30, "lakel"); });
+    if (cats.includes("rivers")) P.rivers.forEach(r => { const R = GEO.ERMAP[r.id]; if (!R) return; const c = m.center("rv:" + r.id); if (c) add("rv:" + r.id, R.n, c[0], c[1] - 9, 11.5, 45, "rivl"); });
     m.relayout();
   };
   /* ce straturi sunt „active” (clicabile, vizibile) */

@@ -4,13 +4,13 @@ const GEO = {};
 /* ---------- EUROPA: țări ----------
    id, nume, capitală, regiune, guvernământ (R=republică, M=monarhie), vecini, extra */
 GEO.REG_EU = {
-  nord:   {n:"Nordică",      c:"#4c9bd6"},
-  baltic: {n:"Baltică",      c:"#6fb7c9"},
-  vest:   {n:"Vest",         c:"#6a8fd8"},
-  centru: {n:"Centrală",     c:"#e0a458"},
-  est:    {n:"Est",          c:"#b78bd0"},
-  sudest: {n:"Sud-Est (Balcani)", c:"#e07a6f"},
-  sud:    {n:"Sud (Mediteraneană)", c:"#79b87a"}
+  nord:   {n:"Nordică",      c:"#b8c6ea"},
+  baltic: {n:"Baltică",      c:"#a9d8cf"},
+  vest:   {n:"Vest",         c:"#b9d98f"},
+  centru: {n:"Centrală",     c:"#f3c98b"},
+  est:    {n:"Est",          c:"#d6bde6"},
+  sudest: {n:"Sud-Est (Balcani)", c:"#f0a98f"},
+  sud:    {n:"Sud (Mediteraneană)", c:"#efe08a"}
 };
 GEO.COUNTRIES = [
  {id:"ALB",n:"Albania",cap:"Tirana",reg:"sudest",gov:"R",nb:["MNE","KOS","MKD","GRC"],ex:["Populația urbană sub 50% (caiet)","Pe teritoriul ei: lacurile Ohrid și Prespa (tectonice)","Religie musulmană, în Europa"]},
@@ -97,14 +97,14 @@ GEO.TIMELINE = [
 
 /* ---------- ROMÂNIA: județe ---------- */
 GEO.HIST = {
-  mun:{n:"Muntenia",c:"#e0a458"}, olt:{n:"Oltenia",c:"#79b87a"}, dob:{n:"Dobrogea",c:"#e07a6f"},
-  mol:{n:"Moldova",c:"#6a8fd8"}, tra:{n:"Transilvania",c:"#b78bd0"}, ban:{n:"Banat",c:"#4fb3a9"},
-  cri:{n:"Crișana",c:"#d6b04c"}, mar:{n:"Maramureș",c:"#e68fb3"}
+  mun:{n:"Muntenia",c:"#f3c98b"}, olt:{n:"Oltenia",c:"#b9d98f"}, dob:{n:"Dobrogea",c:"#f0a98f"},
+  mol:{n:"Moldova",c:"#b8c6ea"}, tra:{n:"Transilvania",c:"#d6bde6"}, ban:{n:"Banat",c:"#a9d8cf"},
+  cri:{n:"Crișana",c:"#efe08a"}, mar:{n:"Maramureș",c:"#e9b3c8"}
 };
 GEO.DEV = {
-  ne:{n:"Nord-Est",c:"#6a8fd8"}, se:{n:"Sud-Est",c:"#e07a6f"}, sm:{n:"Sud-Muntenia",c:"#e0a458"},
-  so:{n:"Sud-Vest Oltenia",c:"#79b87a"}, v:{n:"Vest",c:"#4fb3a9"}, nv:{n:"Nord-Vest",c:"#e68fb3"},
-  c:{n:"Centru",c:"#b78bd0"}, bi:{n:"București-Ilfov",c:"#8a8f98"}
+  ne:{n:"Nord-Est",c:"#b8c6ea"}, se:{n:"Sud-Est",c:"#f0a98f"}, sm:{n:"Sud-Muntenia",c:"#f3c98b"},
+  so:{n:"Sud-Vest Oltenia",c:"#b9d98f"}, v:{n:"Vest",c:"#a9d8cf"}, nv:{n:"Nord-Vest",c:"#e9b3c8"},
+  c:{n:"Centru",c:"#d6bde6"}, bi:{n:"București-Ilfov",c:"#cfc8be"}
 };
 /* id, nume, reședință, istorică, dezvoltare, extra */
 GEO.COUNTIES = [
@@ -199,9 +199,9 @@ GEO.RO_RIVERS = [
 GEO.RRMAP={};GEO.RO_RIVERS.forEach(r=>GEO.RRMAP[r.id]=r);
 
 GEO.DANUBE = [
- {id:"sup",n:"Sectorul superior",f:"Izvoare – Bratislava (Poarta Devín)",km:1021,c:"#4c9bd6",t:"Traversează Pădurea Neagră și Podișul Bavariei. Pantă mare, debit în creștere.",af:"Iller, Lech, Isar, Inn (alpini)"},
- {id:"mij",n:"Sectorul mijlociu",f:"Bratislava – Baziaș",km:764,c:"#e0a458",t:"Străbate Câmpia Panonică. Curs meandrat, pantă redusă, albie largă și brațe secundare.",af:"Tisa (din Carpați), Drava, Sava (din Alpi), Morava (din Dinaride)"},
- {id:"inf",n:"Sectorul inferior",f:"Baziaș – Marea Neagră",km:1075,c:"#e07a6f",t:"Cel mai lung sector riveran al României. Debitul crește de la 5300 la 6500 m³/s.",af:"Jiu, Olt, Argeș, Ialomița, Siret, Prut"}
+ {id:"sup",n:"Sectorul superior",f:"Izvoare – Bratislava (Poarta Devín)",km:1021,c:"#4f8fcf",t:"Traversează Pădurea Neagră și Podișul Bavariei. Pantă mare, debit în creștere.",af:"Iller, Lech, Isar, Inn (alpini)"},
+ {id:"mij",n:"Sectorul mijlociu",f:"Bratislava – Baziaș",km:764,c:"#2f6fae",t:"Străbate Câmpia Panonică. Curs meandrat, pantă redusă, albie largă și brațe secundare.",af:"Tisa (din Carpați), Drava, Sava (din Alpi), Morava (din Dinaride)"},
+ {id:"inf",n:"Sectorul inferior",f:"Baziaș – Marea Neagră",km:1075,c:"#174a7c",t:"Cel mai lung sector riveran al României. Debitul crește de la 5300 la 6500 m³/s.",af:"Jiu, Olt, Argeș, Ialomița, Siret, Prut"}
 ];
 
 /* ---------- Ape: Europa ---------- */
@@ -248,12 +248,12 @@ GEO.LAKES = [
  {id:"Constanța",n:"Boden (Constanța)",type:"glaciar montan",x:"Între Germania, Elveția și Austria, în Alpi."}
 ];
 GEO.LAKE_TYPES = [
- {n:"Glaciare",c:"#4c9bd6",d:"Săpate sau barate de ghețari.",l:["De calotă: Ladoga, Onega, Vänern, Vättern, Mälaren; Finlanda – „Țara celor 1000 de lacuri”","Montane: Como, Maggiore, Garda, Geneva (Leman), Boden (Constanța) în Alpi; Bucura, Zănoaga, Bâlea în Carpați"]},
- {n:"Tectonice",c:"#b78bd0",d:"În depresiuni create de falii, mișcări orogenetice sau subsidență masivă a scoarței.",l:["Ohrid (Macedonia de Nord / Albania)","Prespa (Macedonia de Nord, Albania, Grecia)","Marea Caspică (cu semn de întrebare în caiet)"]},
- {n:"Vulcanice",c:"#e07a6f",d:"Formate în cratere vulcanice stinse.",l:["Sfânta Ana (România, masivul Ciomatu)","Albano, Bolsena, Nemi (Italia)"]},
- {n:"Carstice",c:"#79b87a",d:"Formate prin dizolvarea calcarelor (doline, polii).",l:["Plitvice (Croația)","Zătonul, Ochiul Beiului, Iezerul Ighiel, Vărășoaia (Carpații Occidentali)"]},
- {n:"De baraj natural",c:"#e0a458",d:"Surveniți în urma prăbușirii versanților care au blocat văile.",l:["Lacul Roșu (bazinul Bicazului)","Cuejdel (M-ții Stânișoarei)"]},
- {n:"Litorale (lagune, limane)",c:"#4fb3a9",d:"Foste golfuri sau guri de vărsare barate prin cordoane litorale de nisip.",l:["Complexul Razim–Sinoe","Laguna Veneției","Limanele dobrogene"]}
+ {n:"Glaciare",c:"#8fb9e6",d:"Săpate sau barate de ghețari.",l:["De calotă: Ladoga, Onega, Vänern, Vättern, Mälaren; Finlanda – „Țara celor 1000 de lacuri”","Montane: Como, Maggiore, Garda, Geneva (Leman), Boden (Constanța) în Alpi; Bucura, Zănoaga, Bâlea în Carpați"]},
+ {n:"Tectonice",c:"#c4a7dd",d:"În depresiuni create de falii, mișcări orogenetice sau subsidență masivă a scoarței.",l:["Ohrid (Macedonia de Nord / Albania)","Prespa (Macedonia de Nord, Albania, Grecia)","Marea Caspică (cu semn de întrebare în caiet)"]},
+ {n:"Vulcanice",c:"#e9937c",d:"Formate în cratere vulcanice stinse.",l:["Sfânta Ana (România, masivul Ciomatu)","Albano, Bolsena, Nemi (Italia)"]},
+ {n:"Carstice",c:"#9cc98a",d:"Formate prin dizolvarea calcarelor (doline, polii).",l:["Plitvice (Croația)","Zătonul, Ochiul Beiului, Iezerul Ighiel, Vărășoaia (Carpații Occidentali)"]},
+ {n:"De baraj natural",c:"#e6b96b",d:"Surveniți în urma prăbușirii versanților care au blocat văile.",l:["Lacul Roșu (bazinul Bicazului)","Cuejdel (M-ții Stânișoarei)"]},
+ {n:"Litorale (lagune, limane)",c:"#7fc8bd",d:"Foste golfuri sau guri de vărsare barate prin cordoane litorale de nisip.",l:["Complexul Razim–Sinoe","Laguna Veneției","Limanele dobrogene"]}
 ];
 
 /* ---------- Fizică Europa: ce e fiecare ---------- */
@@ -439,7 +439,7 @@ GEO.TIPS={
   {t:"Unde se varsă râurile României",d:"<b>Vest</b> → spre Tisa (Someș, Crișuri, Mureș). <b>Sud</b> → direct în Dunăre (Jiu, Olt, Argeș, Ialomița). <b>Est</b> → în Siret (Bistrița, Trotuș, Buzău, Bârlad), iar Siretul și Prutul în Dunăre."},
   {t:"Perechi râu → râu",d:"Dâmbovița → Argeș · Prahova → Ialomița · Barcău → Crișul Repede · Bega → Timiș."},
   {t:"Dunărea în 3 numere",d:"<b>1021</b> km (superior, până la Bratislava) · <b>764</b> km (mijlociu, până la Baziaș) · <b>1075</b> km (inferior, până la mare)."},
-  {t:"Cele 6 tipuri de lacuri",d:"Glaciare · Tectonice · Vulcanice · Carstice · De baraj natural · Litorale. Câte un exemplu din România: Bâlea · — · Sfânta Ana · Ighiel · Lacul Roșu · Razim–Sinoe."}
+  {t:"Cele 6 tipuri de lacuri",d:"Glaciare · Tectonice · Vulcanice · Carstice · De baraj natural · Litorale. Exemple: Bâlea (glaciar), Ohrid (tectonic, nu e în România), Sfânta Ana (vulcanic), Ighiel (carstic), Lacul Roșu (baraj natural), Razim–Sinoe (litoral)."}
  ],
  fizic:[
   {t:"Mediterana, de la vest la est",d:"Alboran → Balearică → Ligurică → Tireniană → Ionică → Adriatică → Egee (cu Marea Cretei la sud)."},

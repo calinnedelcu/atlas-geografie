@@ -1,17 +1,22 @@
 /* Teorie: capitole cu hartă-explorator, trucuri de memorare, grafice */
 const Theory = {};
-const CHAPTERS = [["eu", "🗺️", "Europa politică"], ["ro", "🇷🇴", "România administrativă"], ["ape", "🌊", "Ape"], ["fizic", "🏝️", "Insule, peninsule, mări"], ["curio", "✨", "Curiozități"]];
+const CHAPTERS = [["eu", "#f3c98b", "Europa politică"], ["ro", "#b9d98f", "România administrativă"], ["ape", "#8ec5ea", "Ape"], ["fizic", "#e9b3c8", "Insule, peninsule, mări"], ["curio", "#d6bde6", "Curiozități"]];
 
 Theory.render = function (root, sub) {
   sub = CHAPTERS.find(c => c[0] === sub) ? sub : "eu";
-  root.innerHTML = `<div class="page"><div class="phead"><div><h1>Teorie</h1><p class="muted">Apasă pe hartă ca să afli despre fiecare element. Ce am adăugat eu (nu e din caiet) e marcat <span class="pill plus">+ adăugat</span>.</p></div></div>
-  <div class="chaptabs">${CHAPTERS.map(c => `<a href="#/teorie/${c[0]}" class="${c[0] === sub ? "on" : ""}"><span>${c[1]}</span>${c[2]}</a>`).join("")}</div><div id="tbody"></div></div>`;
+  root.innerHTML = `<div class="page"><div class="phead"><div><h1>Teorie</h1><p>Apasă pe hartă ca să afli despre fiecare element. Ce nu e în caiet are eticheta <span class="pill plus">+ adăugat</span></p></div></div>
+  <nav class="chaptabs">${CHAPTERS.map(c => `<a href="#/teorie/${c[0]}" class="${c[0] === sub ? "on" : ""}"><i style="background:${c[1]}"></i>${c[2]}</a>`).join("")}</nav><div id="tbody"></div></div>`;
+  const tabs = $(".chaptabs", root), on = $("a.on", tabs); if (on) tabs.scrollLeft = on.offsetLeft - tabs.offsetLeft - 16;
   ({ eu: Theory.eu, ro: Theory.ro, ape: Theory.ape, fizic: Theory.fizic, curio: Theory.curio })[sub]($("#tbody", root));
 };
 
 /* componente comune */
-function tipsHtml(k) { return `<div class="tips">${GEO.TIPS[k].map((t, i) => `<div class="tip" style="--i:${i}"><div class="tipt">💡 ${t.t}</div><div class="tipd">${t.d}</div></div>`).join("")}</div>`; }
-function practiceHtml(keys) { return `<div class="practice"><b>Exersează acum</b><div class="chips">${keys.map(k => { const s = Sets.ALL[k]; return s ? `<a class="chip big" href="#/jocuri/s/${k}">${s.icon} ${s.label}</a>` : ""; }).join("")}</div></div>`; }
+function tipsHtml(k) { return `<div class="tips">${GEO.TIPS[k].map(t => `<div class="tip"><div class="tipt">${t.t}</div><div class="tipd">${t.d}</div></div>`).join("")}</div>`; }
+function practiceHtml(keys) { return `<div class="practice"><b>Exersează pe hartă</b><div class="chips">${keys.map(k => { const s = Sets.ALL[k]; return s ? `<a class="chip big" href="#/jocuri/s/${k}">${s.label}</a>` : ""; }).join("")}</div></div>`; }
+function stationsHtml() {
+  const ev = GEO.TIMELINE; let h = ""; ev.forEach((e, i) => { if (i && parseInt(e.y) - parseInt(ev[i - 1].y) > 5) h += `<div class="st gap"><b></b><i></i><span>${parseInt(e.y) - parseInt(ev[i - 1].y)} ani mai târziu</span></div>`; h += `<div class="st"><b>${e.y}</b><i></i><span>${e.t}</span></div>`; });
+  return `<div class="stations">${h}</div>`;
+}
 function explorer(box, o) {
   box.innerHTML = `<div class="explore"><div class="exmap"><div class="extools">${o.tools || ""}</div><div id="xm"></div><div class="legend" id="xl"></div></div><aside class="expanel" id="xp">${o.intro}</aside></div>`;
   const m = buildMap(o.type, $("#xm", box), { tip: o.tip, hoverable: o.hoverable, onClick: (id, n, e, pt) => { const h = id && o.pick(id); if (h) { $("#xp", box).innerHTML = h; $("#xp", box).classList.remove("pop"); void $("#xp", box).offsetWidth; $("#xp", box).classList.add("pop"); if (o.after) o.after(id); } } });
@@ -27,21 +32,22 @@ function donut(parts, size = 140) {
 Theory.eu = function (body) {
   body.innerHTML = `<section class="tsec"><div id="ex"></div></section>
   <section class="tsec"><h2>Ce trebuie să ții minte</h2>${tipsHtml("eu")}</section>
+  <section class="tsec"><h2>Cum s-a schimbat harta, 1989–2008</h2>${stationsHtml()}</section>
   <section class="tsec grid g2">
-    <div class="card"><h3>Forme de guvernământ</h3><div class="row" style="gap:18px;align-items:center">${donut([{ v: 12, c: "#f2a541" }, { v: 34, c: "#4fae7b" }])}<div><p><span class="dotc" style="background:#f2a541"></span><b>12 monarhii</b></p><p><span class="dotc" style="background:#4fae7b"></span><b>34 republici</b></p><p class="small muted">Doar două forme: republică și monarhie.</p></div></div>
-      <div class="chips" style="margin-top:8px">${GEO.COUNTRIES.filter(c => c.gov === "M").map(c => `<span class="chip" data-go="${c.id}">${GEO.flag(c.id)} ${c.short}</span>`).join("")}</div></div>
-    <div class="card"><h3>Enclave și exclave</h3><svg viewBox="0 0 300 120" class="diag"><rect x="10" y="10" width="130" height="100" rx="14" fill="#dbeee3" stroke="#4fae7b"/><circle cx="75" cy="60" r="16" fill="#f2a541"/><text x="75" y="102" text-anchor="middle">Italia</text><text x="75" y="60" text-anchor="middle" dominant-baseline="central" font-size="9">Vatican</text>
-      <rect x="160" y="10" width="80" height="100" rx="14" fill="#e3ddf3" stroke="#8d6cc8"/><text x="200" y="102" text-anchor="middle">Rusia</text><rect x="252" y="38" width="40" height="34" rx="8" fill="#e3ddf3" stroke="#8d6cc8" stroke-dasharray="4 3"/><text x="272" y="88" text-anchor="middle" font-size="9">Kaliningrad</text><line x1="240" y1="55" x2="252" y2="55" stroke="#8d6cc8" stroke-dasharray="3 3"/></svg>
-      <p class="small"><b>Enclavă</b> = stat întreg înconjurat de alt stat: <b>Vatican</b> și <b>San Marino</b> (în Italia). <b>Exclavă</b> = o bucată a unui stat, separată de el: <b>Kaliningrad</b> (Rusia).</p></div>
+    <div class="card"><h3>12 monarhii, 34 republici</h3><div class="units">${GEO.COUNTRIES.slice().sort((a, b) => (a.gov === "M" ? 0 : 1) - (b.gov === "M" ? 0 : 1)).map(c => `<i title="${esc(c.n)}" style="background:${c.gov === "M" ? "#e6a94f" : "#9fbfe0"}"></i>`).join("")}</div>
+      <div class="lgline"><span><i class="sw" style="background:#e6a94f"></i>Monarhie</span><span><i class="sw" style="background:#9fbfe0"></i>Republică</span></div><p class="small muted">Doar două forme de guvernământ. Monarhiile sunt:</p>
+      <div class="chips">${GEO.COUNTRIES.filter(c => c.gov === "M").map(c => `<span class="chip" data-go="${c.id}">${GEO.flag(c.id)} ${c.short}</span>`).join("")}</div></div>
+    <div class="card"><h3>Enclave și exclave</h3><svg viewBox="0 0 300 120" class="diag"><rect x="10" y="10" width="130" height="100" rx="6" fill="#efe08a" stroke="#6f6274"/><circle cx="75" cy="56" r="17" fill="#d8361f"/><text x="75" y="102" text-anchor="middle">Italia</text><text x="75" y="56" text-anchor="middle" dominant-baseline="central" font-size="9" fill="#fff">Vatican</text>
+      <rect x="160" y="10" width="80" height="100" rx="6" fill="#d6bde6" stroke="#6f6274"/><text x="200" y="102" text-anchor="middle">Rusia</text><rect x="252" y="38" width="40" height="34" rx="4" fill="#d6bde6" stroke="#6f6274" stroke-dasharray="4 3"/><text x="272" y="88" text-anchor="middle" font-size="9">Kaliningrad</text><line x1="240" y1="55" x2="252" y2="55" stroke="#6f6274" stroke-dasharray="3 3"/></svg>
+      <p><b>Enclavă</b>: un stat întreg înconjurat de alt stat, ca <b>Vatican</b> și <b>San Marino</b> (în Italia). <b>Exclavă</b>: o bucată a unui stat, despărțită de el, ca <b>Kaliningrad</b> (Rusia).</p></div>
   </section>
-  <section class="tsec card"><h3>Cum s-a schimbat harta (1989–2008)</h3><div class="htl">${GEO.TIMELINE.map((e, i) => `<div class="hev" style="--i:${i}"><b>${e.y}</b><span>${e.t}</span></div>`).join("")}</div></section>
-  <section class="tsec card"><h3>Teritorii speciale</h3><div class="grid g3">${GEO.TERRITORIES.map(t => `<button class="tcard" data-go="${t.id}"><b>${t.n}</b><span>${t.of}</span></button>`).join("")}</div></section>
-  <section class="tsec card"><h3>Toate țările</h3><input class="search" id="q" placeholder="Caută țară sau capitală…"><div class="ctable" id="ct"></div></section>
+  <section class="tsec"><h2>Teritorii speciale</h2><div class="grid g3">${GEO.TERRITORIES.map(t => `<button class="tcard" data-go="${t.id}"><b>${t.n}</b><span>${t.of}</span></button>`).join("")}</div></section>
+  <section class="tsec"><h2>Toate țările</h2><input class="search" id="q" placeholder="Caută țară sau capitală…"><div class="ctable" id="ct"></div></section>
   ${practiceHtml(["eu-tari", "eu-cap", "eu-terr"])}`;
   let mode = "reg", sel = null;
   const pick = id => {
     id = (id || "").replace("cap:", ""); const c = GEO.CMAP[id];
-    if (c) { sel = id; mapSel(id); return `<div class="ihead"><span class="flag big">${GEO.flag(c.id)}</span><div><span class="pill" style="background:${GEO.REG_EU[c.reg].c}33">${GEO.REG_EU[c.reg].n}</span><h3>${c.n}</h3></div></div>
+    if (c) { sel = id; mapSel(id); return `<div class="ihead"><span class="flag big">${GEO.flag(c.id)}</span><div><span class="pill"><i class="sw" style="background:${GEO.REG_EU[c.reg].c};margin:0"></i>Europa ${GEO.REG_EU[c.reg].n}</span><h3>${c.n}</h3></div></div>
       <div class="kvgrid"><div><small>Capitala</small><b>${c.cap}</b></div><div><small>Guvernământ</small><b>${c.gov === "M" ? "Monarhie" : "Republică"}</b></div><div><small>Vecini</small><b>${c.nb.length}</b></div></div>
       <p class="small muted" style="margin:10px 0 4px">Vecinii (apasă ca să sari la ei):</p><div class="chips">${c.nb.length ? c.nb.map(n => `<span class="chip" data-go="${n}">${GEO.flag(n)} ${GEO.CMAP[n].short}</span>`).join("") : "<span class='muted small'>niciunul pe uscat (insulă)</span>"}</div>
       ${c.ex.length ? `<ul class="factlist">${c.ex.map(x => `<li>${x}</li>`).join("")}</ul>` : ""}`; }
@@ -49,13 +55,13 @@ Theory.eu = function (body) {
     return null;
   };
   const m = explorer($("#ex", body), { type: "eu", tools: `<div class="seg" id="mode"><button data-m="reg" class="on">Regiuni</button><button data-m="gov">Guvernământ</button><button data-m="nb">Vecini</button></div><label class="chk small"><input type="checkbox" id="lb" checked> Nume</label><label class="chk small"><input type="checkbox" id="cp"> Capitale</label>`,
-    intro: `<h3>Harta politică a Europei</h3><p class="muted">Apasă pe o țară. Statele foarte mici sunt marcate cu puncte roșii; Groenlanda, Svalbard și Jan Mayen sunt în colțul din stânga jos.</p><p class="small muted">Mărește cu rotița, cu două degete sau dublu-click.</p>`,
+    intro: `<h3>Harta politică a Europei</h3><p class="muted">Apasă pe o țară ca să vezi capitala, vecinii și ce e de reținut. Statele foarte mici sunt puncte roșii; Groenlanda, Svalbard și Jan Mayen sunt în caseta Arctica, stânga jos.</p><p class="small muted">Mărești cu rotița, cu două degete sau cu dublu-click.</p>`,
     tip: id => { const n = id.replace("cap:", ""); const c = GEO.CMAP[n]; if (c) return `${GEO.flag(n)} ${c.n} · <span class="muted">${c.cap}</span>`; const t = GEO.TMAP[n]; return t ? t.n : null; }, pick, after: () => wireGo() });
   m.countryLabels();
   const mapSel = id => { m.clearCls("sel"); m.cls(id, "sel"); m.cls("cap:" + id, "sel"); if (mode === "nb") color(); m.focusId(id, 200); };
   const color = () => {
-    m.fillAll(id => { const c = GEO.CMAP[id]; if (!c) return undefined; if (mode === "reg") return GEO.REG_EU[c.reg].c; if (mode === "gov") return c.gov === "M" ? "#f2a541" : "#4fae7b"; if (!sel) return "#efe9dc"; return id === sel ? "#ef6351" : GEO.CMAP[sel].nb.includes(id) ? "#f2a541" : "#efe9dc"; });
-    $("#xl", body).innerHTML = mode === "reg" ? Object.values(GEO.REG_EU).map(r => `<span><i style="background:${r.c}"></i>${r.n}</span>`).join("") : mode === "gov" ? `<span><i style="background:#4fae7b"></i>Republică</span><span><i style="background:#f2a541"></i>Monarhie</span>` : `<span><i style="background:#ef6351"></i>Țara aleasă</span><span><i style="background:#f2a541"></i>Vecinii ei</span>`;
+    m.fillAll(id => { const c = GEO.CMAP[id]; if (!c) return undefined; if (mode === "reg") return GEO.REG_EU[c.reg].c; if (mode === "gov") return c.gov === "M" ? "#e6a94f" : "#9fbfe0"; if (!sel) return "#ece9e2"; return id === sel ? "#d8361f" : GEO.CMAP[sel].nb.includes(id) ? "#ffc21a" : "#ece9e2"; });
+    $("#xl", body).innerHTML = mode === "reg" ? Object.values(GEO.REG_EU).map(r => `<span><i style="background:${r.c}"></i>${r.n}</span>`).join("") : mode === "gov" ? `<span><i style="background:#9fbfe0"></i>Republică</span><span><i style="background:#e6a94f"></i>Monarhie</span>` : `<span><i style="background:#d8361f"></i>Țara aleasă</span><span><i style="background:#ffc21a"></i>Vecinii ei</span>`;
   };
   $$("#mode button", body).forEach(b => b.onclick = () => { mode = b.dataset.m; $$("#mode button", body).forEach(x => x.classList.toggle("on", x === b)); color(); });
   $("#lb", body).onchange = e => { m.labelsOff = !e.target.checked; m.relayout(); };
@@ -71,24 +77,24 @@ Theory.ro = function (body) {
   const same = GEO.COUNTIES.filter(k => k.seat === k.n), part = GEO.COUNTIES.filter(k => k.seat !== k.n && k.id !== "IF" && k.id !== "B" && (Sets.norm(k.seat).includes(Sets.norm(k.n)) || Sets.norm(k.n).includes(Sets.norm(k.seat)))), diff = GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B" && !same.includes(k) && !part.includes(k));
   body.innerHTML = `<section class="tsec"><div id="ex"></div></section>
   <section class="tsec"><h2>Ce trebuie să ții minte</h2>${tipsHtml("ro")}</section>
-  <section class="tsec card"><h3>Reședințele: pe care trebuie să le înveți cu adevărat?</h3>
+  <section class="tsec"><h2>Reședințele: pe care trebuie să le înveți cu adevărat?</h2>
     <div class="grid g3"><div class="rgroup g-ok"><b>${same.length} au același nume ca județul</b><small>pe acestea le știi deja</small><div class="chips">${same.map(k => `<span class="chip" data-go="${k.id}">${k.n}</span>`).join("")}</div></div>
     <div class="rgroup g-mid"><b>${part.length} conțin numele județului</b><small>doar o completare</small><div class="chips">${part.map(k => `<span class="chip" data-go="${k.id}">${k.n} → ${k.seat}</span>`).join("")}</div></div>
     <div class="rgroup g-hard"><b>${diff.length} au alt nume</b><small>acestea cer atenție</small><div class="chips">${diff.map(k => `<span class="chip" data-go="${k.id}">${k.n} → <b>${k.seat}</b></span>`).join("")}</div></div></div>
     <p class="small muted" style="margin-top:8px">Ilfov nu are reședință proprie; București e municipiu.</p></section>
   <section class="tsec grid g2"><div class="card"><h3>Cele 8 regiuni de dezvoltare <span class="pill plus">+ adăugat</span></h3>${Object.entries(GEO.DEV).map(([k, r]) => `<div class="regrow" data-reg="dev:${k}"><i style="background:${r.c}"></i><b>${r.n}</b><span>${GEO.COUNTIES.filter(c => c.dev === k).map(c => c.n).join(", ")}</span></div>`).join("")}</div>
     <div class="card"><h3>Regiunile istorice <span class="pill plus">+ adăugat</span></h3>${Object.entries(GEO.HIST).map(([k, r]) => `<div class="regrow" data-reg="hist:${k}"><i style="background:${r.c}"></i><b>${r.n}</b><span>${GEO.COUNTIES.filter(c => c.hist === k).map(c => c.n).join(", ")}</span></div>`).join("")}<p class="note small" style="margin-top:10px">Satu Mare, Arad, Sălaj, Bistrița-Năsăud și Hunedoara sunt la granița dintre regiuni istorice; dacă apar la test, întreab-o pe profă cum le încadrează.</p></div></section>
-  <section class="tsec card"><h3>Vecinii României</h3><div class="grid g3">${GEO.RO_NB.map(n => `<div class="nbcard"><b>${n.n}</b><span>${n.w}</span></div>`).join("")}</div><p class="small muted" style="margin-top:10px">Dunărea intră în țară la <b>Baziaș</b> (Caraș-Severin) și ajunge în Marea Neagră prin <b>Delta Dunării</b> (Tulcea).</p></section>
-  <section class="tsec card"><h3>Toate județele</h3><input class="search" id="q" placeholder="Caută județ sau reședință…"><div class="ctable" id="ct"></div></section>
+  <section class="tsec"><h2>Vecinii României</h2><div class="grid g3">${GEO.RO_NB.map(n => `<div class="nbcard"><b>${n.n}</b><span>${n.w}</span></div>`).join("")}</div><p class="small muted" style="margin-top:10px">Dunărea intră în țară la <b>Baziaș</b> (Caraș-Severin) și ajunge în Marea Neagră prin <b>Delta Dunării</b> (Tulcea).</p></section>
+  <section class="tsec"><h2>Toate județele</h2><input class="search" id="q" placeholder="Caută județ sau reședință…"><div class="ctable" id="ct"></div></section>
   ${practiceHtml(["ro-jud", "ro-res", "ro-reg-d", "ro-reg-i"])}`;
   let mode = "hist";
   const pick = id => { id = (id || "").replace("seat:", ""); const k = GEO.KMAP[id]; if (!k) return null; m.clearCls("sel"); m.cls(id, "sel"); m.cls("seat:" + id, "sel"); m.focusId(id, 260);
-    return `<div class="ihead"><span class="codeb">${k.id}</span><div><h3>${k.id === "B" ? "Municipiul București" : "Județul " + k.n}</h3><div class="muted">Reședința: <b>${k.seat}</b></div></div></div><div class="kvgrid"><div><small>Regiune istorică</small><b style="color:${GEO.HIST[k.hist].c}">${GEO.HIST[k.hist].n}</b></div><div><small>Regiune de dezvoltare</small><b style="color:${GEO.DEV[k.dev].c}">${GEO.DEV[k.dev].n}</b></div></div>${k.x ? `<p>${k.x}</p>` : ""}`; };
-  const m = explorer($("#ex", body), { type: "ro", tools: `<div class="seg" id="mode"><button data-m="hist" class="on">Regiuni istorice</button><button data-m="dev">Regiuni de dezvoltare</button><button data-m="plain">Simplu</button></div><label class="chk small"><input type="checkbox" id="cp" checked> Reședințe</label><label class="chk small"><input type="checkbox" id="rv"> Râuri</label>`,
+    return `<div class="ihead"><span class="codeb">${k.id}</span><div><h3>${k.id === "B" ? "Municipiul București" : "Județul " + k.n}</h3><div class="muted">Reședința: <b>${k.seat}</b></div></div></div><div class="kvgrid"><div><small>Regiune istorică</small><b><i class="sw" style="background:${GEO.HIST[k.hist].c}"></i>${GEO.HIST[k.hist].n}</b></div><div><small>Regiune de dezvoltare</small><b><i class="sw" style="background:${GEO.DEV[k.dev].c}"></i>${GEO.DEV[k.dev].n}</b></div></div>${k.x ? `<p>${k.x}</p>` : ""}`; };
+  const m = explorer($("#ex", body), { type: "ro", tools: `<div class="seg" id="mode"><button data-m="hist" class="on">Regiuni istorice</button><button data-m="dev">Regiuni de dezvoltare</button><button data-m="plain">Județe</button></div><label class="chk small"><input type="checkbox" id="cp" checked> Reședințe</label><label class="chk small"><input type="checkbox" id="rv"> Râuri</label>`,
     intro: `<h3>Harta administrativă</h3><p class="muted">41 de județe + municipiul București. Apasă pe un județ ca să vezi reședința și regiunile.</p><p class="small muted">Codurile sunt cele de pe numerele de înmatriculare (CJ = Cluj, B = București…).</p>`,
     tip: id => { const n = id.replace("seat:", ""); const k = GEO.KMAP[n]; return k ? `${k.n} · <span class="muted">${k.seat}</span>` : null; }, pick, after: () => wire() });
   m.countyLabels(id => GEO.KMAP[id].n, 12); m.show("rivers", false);
-  const color = () => { m.fillAll(id => { const k = GEO.KMAP[id]; if (!k) return undefined; return mode === "hist" ? GEO.HIST[k.hist].c : mode === "dev" ? GEO.DEV[k.dev].c : "#f1ece0"; });
+  const color = () => { m.fillAll(id => { const k = GEO.KMAP[id]; if (!k) return undefined; return mode === "hist" ? GEO.HIST[k.hist].c : mode === "dev" ? GEO.DEV[k.dev].c : m.baseFill(id); });
     const src = mode === "hist" ? GEO.HIST : mode === "dev" ? GEO.DEV : null; $("#xl", body).innerHTML = src ? Object.entries(src).map(([k, r]) => `<span class="lg" data-reg="${mode}:${k}"><i style="background:${r.c}"></i>${r.n}</span>`).join("") : ""; wire(); };
   const flashReg = key => { const [t, k] = key.split(":"); m.clearCls("hl"); const ids = GEO.COUNTIES.filter(c => c[t] === k).map(c => c.id); ids.forEach(id => m.cls(id, "hl")); m.focusMany(ids); setTimeout(() => m.clearCls("hl"), 2600); };
   const wire = () => { $$("[data-go]", body).forEach(c => c.onclick = () => { const h = pick(c.dataset.go); if (h) { $("#xp", body).innerHTML = h; $("#ex", body).scrollIntoView({ behavior: "smooth", block: "start" }); } }); $$("[data-reg]", body).forEach(c => c.onclick = () => { if (c.closest(".regrow")) $("#ex", body).scrollIntoView({ behavior: "smooth", block: "start" }); flashReg(c.dataset.reg); }); };
@@ -105,16 +111,16 @@ Theory.ape = function (body) {
   const lens = GEO.EU_RIVERS.filter(r => r.len).sort((a, b) => b.len - a.len); const mx = lens[0].len;
   body.innerHTML = `<section class="tsec"><h2>Râurile României</h2><div id="exro"></div></section>
   <section class="tsec"><h2>Ce trebuie să ții minte</h2>${tipsHtml("ape")}</section>
-  <section class="tsec card"><h3>Cine în cine se varsă</h3><div class="flow">
-    ${[["Vest + Nord-Vest", "Tisa", ["Someș", "Crișul Repede (+ Barcău)", "Crișul Negru", "Crișul Alb", "Mureș"]], ["Banat", "Dunăre", ["Timiș (+ Bega)"]], ["Sud", "Dunăre", ["Jiu", "Olt", "Argeș (+ Dâmbovița)", "Ialomița (+ Prahova)"]], ["Est", "Siret → Dunăre", ["Bistrița", "Trotuș", "Buzău", "Bârlad"]], ["Est", "Dunăre", ["Siret", "Prut"]], ["Dobrogea", "Marea Neagră", ["Casimcea", "Telița"]]].map(([g, to, rs]) => `<div class="fl"><span class="fg">${g}</span><div class="fr">${rs.map(r => `<span>${r}</span>`).join("")}</div><span class="fa">→</span><b class="ft">${to}</b></div>`).join("")}</div>
+  <section class="tsec"><h2>Cine în cine se varsă</h2><div class="flow">
+    ${[["Vest + Nord-Vest", "Tisa", ["Someș", "Crișul Repede (+ Barcău)", "Crișul Negru", "Crișul Alb", "Mureș"]], ["Banat", "Dunăre", ["Timiș (+ Bega)"]], ["Sud", "Dunăre", ["Jiu", "Olt", "Argeș (+ Dâmbovița)", "Ialomița (+ Prahova)"]], ["Est", "Siret → Dunăre", ["Bistrița", "Trotuș", "Buzău", "Bârlad"]], ["Est", "Dunăre", ["Siret", "Prut"]], ["Dobrogea", "Marea Neagră", ["Casimcea", "Telița"]]].map(([g, to, rs]) => `<div class="fl"><span class="fg">${g}</span><div class="fr">${rs.map(r => `<span>${r}</span>`).join("")}</div><span class="fa">${icon("skip")}</span><b class="ft">${to}</b></div>`).join("")}</div>
     <p class="small muted">Configurație <b>radiar-divergentă</b>: râurile pleacă din Carpați în toate părțile. <b>~98%</b> ajung în Dunăre.</p></section>
-  <section class="tsec card"><h3>Dunărea în trei sectoare</h3><div class="danube">${GEO.DANUBE.map(s => `<button data-s="${s.id}" style="background:${s.c};flex:${s.km}"><b>${s.n.replace("Sectorul ", "")}</b><span>${s.km} km</span></button>`).join("")}</div>
+  <section class="tsec"><h2>Dunărea în trei sectoare</h2><div class="danube">${GEO.DANUBE.map(s => `<button data-s="${s.id}" style="background:${s.c};flex:${s.km}"><b>${s.n.replace("Sectorul ", "")}</b><span>${s.km} km</span></button>`).join("")}</div>
     <div class="dmarks"><span>Izvoare<br><small>Pădurea Neagră</small></span><span>Bratislava<br><small>Poarta Devín</small></span><span>Baziaș<br><small>intrarea în România</small></span><span>Marea Neagră<br><small>Delta Dunării</small></span></div><div id="dinfo" class="card soft"></div>
     <div class="grid g3" style="margin-top:12px"><div class="stat"><b>≈2850 km</b><span>lungime (locul 2 în Europa, 1 în UE)</span></div><div class="stat"><b>6500 m³/s</b><span>debit la vărsare</span></div><div class="stat"><b>98%</b><span>din râurile României ajung în ea</span></div></div></section>
   <section class="tsec"><h2>Fluviile Europei</h2><div id="exeu"></div></section>
   <section class="tsec grid g2"><div class="card"><h3>Cele mai lungi (cifrele din caiet)</h3>${lens.map(r => `<div class="barrow"><span class="n">${r.n}</span><div class="bt"><div class="b" data-w="${r.len / mx * 100}"></div></div><span>${r.len}</span></div>`).join("")}</div>
     <div class="card"><h3>Unde se varsă</h3>${Object.entries(GEO.EU_RIVERS.reduce((a, r) => { (a[r.sea] = a[r.sea] || []).push(r.n); return a; }, {})).map(([s, rs]) => `<div class="regrow"><i style="background:#5aa9e6"></i><b>${s}</b><span>${rs.join(", ")}</span></div>`).join("")}</div></section>
-  <section class="tsec"><h2>Lacuri: 6 tipuri</h2><div class="laketypes">${GEO.LAKE_TYPES.map((t, i) => `<div class="lt" style="--c:${t.c}"><div class="lti">${["🧊", "⛰️", "🌋", "🪨", "🏔️", "🏖️"][i]}</div><b>${t.n}</b><p class="small muted">${t.d}</p><ul class="factlist small">${t.l.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div></section>
+  <section class="tsec"><h2>Lacuri: 6 tipuri</h2><div class="laketypes">${GEO.LAKE_TYPES.map((t, i) => `<div class="lt" style="--c:${t.c}"><div class="lth"><i></i><b>${t.n}</b></div><p class="small muted">${t.d}</p><ul class="factlist small">${t.l.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div></section>
   ${practiceHtml(["ro-riv", "eu-fl", "eu-lac"])}`;
   /* RO */
   const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id));
@@ -143,8 +149,8 @@ Theory.fizic = function (body) {
   body.innerHTML = `<div class="note" style="margin-bottom:14px"><span class="pill plus">+ adăugat</span> Paginile despre insule, peninsule și mări nu erau în pozele din caiet; le-am construit eu. Dacă profa a dictat altă listă, spune-mi și o aliniez.</div>
   <section class="tsec"><div id="ex"></div></section>
   <section class="tsec"><h2>Ce trebuie să ții minte</h2>${tipsHtml("fizic")}</section>
-  <section class="tsec card"><h3>Drumul spre Mediterană</h3><div class="route">${["Marea Neagră", "Bosfor", "Marea Marmara", "Dardanele", "Marea Egee", "Marea Mediterană", "Gibraltar", "Oceanul Atlantic"].map((x, i) => `<span class="${i % 2 ? "rs" : "rm"}">${x}</span>`).join('<span class="ra">→</span>')}</div></section>
-  <section class="tsec card" id="lists"></section>
+  <section class="tsec"><h2>Drumul de la Marea Neagră la Atlantic</h2><div class="route">${["Marea Neagră", "Bosfor", "Marea Marmara", "Dardanele", "Marea Egee", "Marea Mediterană", "Gibraltar", "Oceanul Atlantic"].map((x, i) => `<span class="${i % 2 ? "rs" : "rm"}">${x}</span>`).join(`<span class="ra">${icon("skip")}</span>`)}</div></section>
+  <section class="tsec" id="lists"></section>
   ${practiceHtml(["fz-mari", "fz-pen", "fz-ins", "fz-str"])}`;
   let cat = ["seas"];
   const P = window.MAP_WATER;
@@ -157,7 +163,7 @@ Theory.fizic = function (body) {
   const draw = () => {
     const c = cat[0]; m.mode(c === "seas" ? ["seas", "oceans"] : [c]); m.clearLabels(); m.physLabels(c === "seas" ? ["seas"] : [c, "seas"]); m.host.classList.toggle("labels-faint-seas", c !== "seas");
     const list = c === "seas" ? [...P.seas, ...P.oceans.filter(o => o.x != null)] : c === "pens" ? P.pens : c === "isls" ? P.isls : P.straits;
-    $("#lists", body).innerHTML = `<h3>${cats.find(x => x[0] === c)[1]} (${list.length})</h3><div class="chips">${list.map(x => `<span class="chip" data-go="${esc(x.id)}">${x.n}</span>`).join("")}</div>`;
+    $("#lists", body).innerHTML = `<h2>${cats.find(x => x[0] === c)[1]} (${list.length})</h2><div class="chips">${list.map(x => `<span class="chip" data-go="${esc(x.id)}">${x.n}</span>`).join("")}</div>`;
     $$("#lists [data-go]", body).forEach(ch => ch.onclick = () => { const h = m.opts.onClick(ch.dataset.go); $("#xp", body).innerHTML = (() => { const n = nameById(ch.dataset.go); m.clearCls("sel"); m.cls(ch.dataset.go, "sel"); m.focusId(ch.dataset.go, 220); return `<span class="pill">${kindOf(ch.dataset.go)}</span><h3>${n}</h3>${GEO.PHYS_NOTE[n] ? `<p>${GEO.PHYS_NOTE[n]}</p>` : ""}`; })(); $("#ex", body).scrollIntoView({ behavior: "smooth", block: "start" }); });
   };
   $$("#cat button", body).forEach(b => b.onclick = () => { cat = [b.dataset.c]; $$("#cat button", body).forEach(x => x.classList.toggle("on", x === b)); m.clearCls("sel"); draw(); });
@@ -166,7 +172,8 @@ Theory.fizic = function (body) {
 
 /* ======== CURIOZITĂȚI ======== */
 Theory.curio = function (body) {
-  body.innerHTML = `<p class="muted">Superlativele și curiozitățile din caiet. Apasă pe un card ca să-l întorci.</p><div class="flipgrid">${GEO.SUPER.map(s => `<button class="flip"><span class="fi"><span class="ff"><span class="ic">${s.i}</span><b>${s.k}</b><small>apasă pentru răspuns</small></span><span class="fb">${s.v}</span></span></button>`).join("")}</div>
-  <div class="card" style="margin-top:18px"><h3>Atenție la cifrele din caiete</h3><p class="muted">Am verificat câteva date și unele par greșite sau depășite. Vezi pagina <a href="#/greseli">Note despre caiete</a>.</p></div>`;
+  body.innerHTML = `<div class="fliphead"><p class="muted">Superlativele și curiozitățile din caiet. Încearcă să răspunzi în gând, apoi întoarce cardul.</p><button class="btn line sm" id="flipall">Întoarce toate</button></div><div class="flipgrid">${GEO.SUPER.map((s, i) => `<button class="flip"><span class="fi"><span class="ff"><em>${String(i + 1).padStart(2, "0")}</em><b>${s.k}</b><small>${icon("skip")} Vezi răspunsul</small></span><span class="fb"><em>${s.k}</em>${s.v}</span></span></button>`).join("")}</div>
+  <div class="card" style="margin-top:22px"><h3>Atenție la cifrele din caiete</h3><p class="muted">Am verificat câteva date și unele par greșite sau depășite. Vezi pagina <a href="#/greseli">Note despre caiete</a>.</p></div>`;
   $$(".flip", body).forEach(f => f.onclick = () => f.classList.toggle("on"));
+  $("#flipall", body).onclick = e => { const all = $$(".flip", body), on = all.every(f => f.classList.contains("on")); all.forEach(f => f.classList.toggle("on", !on)); e.target.textContent = on ? "Întoarce toate" : "Ascunde răspunsurile"; };
 };

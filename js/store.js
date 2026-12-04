@@ -36,7 +36,30 @@ const Store = {
 
 function confetti() {
   const c = document.createElement("div"); c.className = "confetti";
-  const cols = ["#e4604f", "#e8a838", "#1c8a8c", "#2a7fc1", "#3a9d5d", "#b78bd0"];
+  const cols = ["#e5432c", "#ffc21a", "#0d3350", "#2a7fc1", "#2f9e5a", "#f3c98b"];
   for (let i = 0; i < 70; i++) { const p = document.createElement("i"); p.style.left = Math.random() * 100 + "%"; p.style.background = cols[i % cols.length]; p.style.animationDuration = 2 + Math.random() * 2.2 + "s"; p.style.animationDelay = Math.random() * .5 + "s"; p.style.transform = `rotate(${Math.random() * 360}deg)`; c.appendChild(p); }
   document.body.appendChild(c); setTimeout(() => c.remove(), 5200);
 }
+
+/* Iconițe SVG (linie, culoarea textului) */
+const ICON = {
+  invata: '<path d="M2.5 5.5c3-1.3 6.2-1.3 9.5.8 3.3-2.1 6.5-2.1 9.5-.8v13.5c-3-1.3-6.2-1.3-9.5.8-3.3-2.1-6.5-2.1-9.5-.8zM12 6.3v13.5"/>',
+  arata: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
+  marcat: '<path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7z"/><path d="M13.5 13.5h7v7h-7z" fill="currentColor"/>',
+  oarba: '<path d="M4 20h4L19.5 8.5l-4-4L4 16zM14 6l4 4"/>',
+  match: '<path d="M2.5 6h5M2.5 12h5M2.5 18h5M16.5 6h5M16.5 12h5M16.5 18h5M8.5 6l7 12M8.5 18l7-12"/>',
+  hint: '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4.2 11.4c.8.7 1.2 1.6 1.2 2.6h6c0-1 .4-1.9 1.2-2.6A6.5 6.5 0 0 0 12 2.5z"/>',
+  skip: '<path d="M5 12h13M12.5 6l6 6-6 6"/>',
+  back: '<path d="M19 12H6M11.5 6l-6 6 6 6"/>',
+  check: '<path d="M4.5 12.5l5 5L20 7"/>',
+  cross: '<path d="M6 6l12 12M18 6 6 18"/>',
+  zoomin: '<path d="M12 5v14M5 12h14"/>',
+  zoomout: '<path d="M5 12h14"/>',
+  fit: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  test: '<path d="M5 3.5h14v17H5zM8.5 8h7M8.5 12h7M8.5 16h4"/>',
+  map: '<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20zM9 4v13.5M15 6.5V20"/>',
+  settings: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2.2"/><circle cx="8" cy="17" r="2.2"/>'
+};
+const icon = (k, cls = "") => `<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICON[k] || ""}</svg>`;
+
+const plainInfo = h => { let t = h.replace(/<h3>[\s\S]*?<\/h3>/, "").replace(/<\/(div|p|li)>/g, " · ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/(\s*·\s*)+/g, " · ").replace(/^[\s·]+|[\s·]+$/g, ""); if (t.length > 230) t = t.slice(0, t.lastIndexOf(" ", 225)) + "…"; return t; };
