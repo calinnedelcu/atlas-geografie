@@ -1,0 +1,106 @@
+/* Seturile de exersat: ce element, pe ce hartă, cum îl arătăm */
+const Sets = {};
+(function () {
+  const P = window.MAP_WATER;
+  const S = {};
+  const cInfo = c => `<div class="ihead"><span class="flag">${GEO.flag(c.id)}</span><div><h3>${c.n}</h3><div class="muted">Capitala: <b>${c.cap}</b> · ${c.gov === "M" ? "monarhie" : "republică"}</div></div></div>
+    <p class="small"><b>Vecini:</b> ${c.nb.length ? c.nb.map(n => GEO.CMAP[n].n).join(", ") : "niciunul pe uscat"}</p>${c.ex.length ? `<ul class="factlist small">${c.ex.slice(0, 3).map(x => `<li>${x}</li>`).join("")}</ul>` : ""}`;
+  const kInfo = k => `<h3>${k.id === "B" ? "Municipiul București" : "Județul " + k.n}</h3><div class="muted">Reședința: <b>${k.seat}</b></div><p class="small">${GEO.HIST[k.hist].n} · regiunea ${GEO.DEV[k.dev].n}</p>${k.x ? `<p class="small">${k.x}</p>` : ""}`;
+  const physNote = n => GEO.PHYS_NOTE[n] ? `<p class="small">${GEO.PHYS_NOTE[n]}</p>` : "";
+
+  S["eu-tari"] = { grp: "eu", label: "Țările Europei", icon: "🗺️", map: "eu", kind: "shape", noun: "țara",
+    items: GEO.COUNTRIES.map(c => ({ id: c.id, label: c.n, reg: c.reg, info: cInfo(c) })),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce țară este colorată?",
+    setup: m => { m.show("caps", false); m.show("ovl", false); } };
+  S["eu-cap"] = { grp: "eu", label: "Capitalele Europei", icon: "🏛️", map: "eu", kind: "dot", noun: "capitala",
+    items: GEO.COUNTRIES.map(c => ({ id: "cap:" + c.id, label: c.cap, reg: c.reg, info: cInfo(c) })),
+    ask: i => `Unde este capitala <b>${i.label}</b>?`, q: "Ce capitală este marcată?",
+    setup: m => { m.show("micro", false); m.show("ovl", false); m.countryLabels(); } };
+  S["eu-terr"] = { grp: "eu", label: "Teritorii speciale", icon: "🏳️", map: "eu", kind: "shape", noun: "teritoriul",
+    items: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => ({ id: t.id, label: t.n, info: `<h3>${t.n}</h3><div class="muted">Aparține: <b>${t.of}</b></div><p class="small">${t.x}</p>` })),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce teritoriu special este marcat?",
+    setup: m => { m.show("caps", false); m.host.classList.add("terr-mode"); } };
+  S["ro-jud"] = { grp: "ro", label: "Județele", icon: "🧩", map: "ro", kind: "shape", noun: "județul",
+    items: GEO.COUNTIES.map(k => ({ id: k.id, label: k.id === "B" ? "București" : k.n, info: kInfo(k) })),
+    ask: i => i.id === "B" ? `Unde este <b>Municipiul București</b>?` : `Unde este județul <b>${i.label}</b>?`, q: "Ce județ este colorat?",
+    setup: m => { m.show("caps", false); m.show("rivers", false); } };
+  S["ro-res"] = { grp: "ro", label: "Reședințele de județ", icon: "📍", map: "ro", kind: "dot", noun: "reședința",
+    items: GEO.COUNTIES.filter(k => k.id !== "IF").map(k => ({ id: "seat:" + k.id, label: k.seat, info: kInfo(k) })),
+    ask: i => `Unde este orașul <b>${i.label}</b>?`, q: "Ce reședință este marcată?",
+    setup: m => { m.show("rivers", false); m.countyLabels(id => GEO.KMAP[id].n, 11); m.host.classList.add("labels-faint"); } };
+  S["ro-reg-i"] = { grp: "ro", label: "Regiuni istorice", icon: "🏰", map: "ro", kind: "region", noun: "regiunea",
+    items: Object.entries(GEO.HIST).map(([k, r]) => ({ id: "hist:" + k, label: r.n, ids: GEO.COUNTIES.filter(c => c.hist === k).map(c => c.id), info: `<h3>${r.n}</h3><p class="small">Județe: ${GEO.COUNTIES.filter(c => c.hist === k).map(c => c.n).join(", ")}</p>` })),
+    ask: i => `Apasă pe un județ din <b>${i.label}</b>`, q: "Ce regiune istorică este colorată?",
+    setup: m => { m.show("caps", false); m.show("rivers", false); } };
+  S["ro-reg-d"] = { grp: "ro", label: "Regiuni de dezvoltare", icon: "🧭", map: "ro", kind: "region", noun: "regiunea",
+    items: Object.entries(GEO.DEV).map(([k, r]) => ({ id: "dev:" + k, label: r.n, ids: GEO.COUNTIES.filter(c => c.dev === k).map(c => c.id), info: `<h3>Regiunea ${r.n}</h3><p class="small">Județe: ${GEO.COUNTIES.filter(c => c.dev === k).map(c => c.n).join(", ")}</p>` })),
+    ask: i => `Apasă pe un județ din regiunea <b>${i.label}</b>`, q: "Ce regiune de dezvoltare este colorată?",
+    setup: m => { m.show("caps", false); m.show("rivers", false); } };
+  S["ro-riv"] = { grp: "ape", label: "Râurile României", icon: "〰️", map: "ro", kind: "line", noun: "râul",
+    items: GEO.RO_RIVERS.filter(r => r.core).map(r => ({ id: "r:" + r.id, label: r.n, info: `<h3>Râul ${r.n}</h3><div class="muted">Se varsă în: <b>${r.into}</b></div><p class="small">Grupa: ${r.grp}</p>` })),
+    ask: i => `Unde este râul <b>${i.label}</b>?`, q: "Ce râu este marcat?",
+    setup: m => { m.show("caps", false); m.host.classList.add("rivers-mode"); const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id)); m.items.forEach((it, id) => { if (id.startsWith("r:") && !core.has(id) && id !== "r:Dunăre" && id !== "r:Tisa") it.groups.forEach(g => g.style.display = "none"); }); } };
+  S["eu-fl"] = { grp: "ape", label: "Fluviile Europei", icon: "🌊", map: "phys", kind: "line", noun: "fluviul",
+    items: GEO.EU_RIVERS.filter(r => P.rivers.find(x => x.id === r.id)).map(r => ({ id: "rv:" + r.id, label: r.n, info: `<h3>${r.n}</h3><div class="muted">Se varsă în: <b>${r.sea}</b></div><p class="small">${r.note}</p>` })),
+    ask: i => `Unde este fluviul <b>${i.label}</b>?`, q: "Ce fluviu este marcat?",
+    setup: m => m.mode(["rivers"]) };
+  S["eu-lac"] = { grp: "ape", label: "Lacurile mari", icon: "💧", map: "phys", kind: "shape", noun: "lacul",
+    items: GEO.LAKES.filter(l => P.lakes.find(x => x.id === l.id)).map(l => ({ id: "l:" + l.id, label: l.n, info: `<h3>Lacul ${l.n}</h3><div class="muted">Tip: <b>${l.type}</b></div><p class="small">${l.x}</p>` })),
+    ask: i => `Unde este lacul <b>${i.label}</b>?`, q: "Ce lac este marcat?",
+    setup: m => m.mode(["lakes"]) };
+  S["fz-mari"] = { grp: "fizic", label: "Mări, golfuri, oceane", icon: "⛵", map: "phys", kind: "shape", noun: "marea",
+    items: P.seas.map(s => ({ id: s.id, label: s.n, info: `<h3>${s.n}</h3>${physNote(s.n)}` })).concat(P.oceans.filter(o => o.x != null).map(o => ({ id: o.id, label: o.n, info: `<h3>${o.n}</h3>` }))),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce mare / golf / ocean este colorat?",
+    setup: m => m.mode(["seas", "oceans"]) };
+  S["fz-pen"] = { grp: "fizic", label: "Peninsule", icon: "🏞️", map: "phys", kind: "shape", noun: "peninsula",
+    items: P.pens.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce peninsulă este colorată?",
+    setup: m => m.mode(["pens"]) };
+  S["fz-ins"] = { grp: "fizic", label: "Insule", icon: "🏝️", map: "phys", kind: "shape", noun: "insula",
+    items: P.isls.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce insulă este colorată?",
+    setup: m => m.mode(["isls"]) };
+  S["fz-str"] = { grp: "fizic", label: "Strâmtori", icon: "⚓", map: "phys", kind: "line", noun: "strâmtoarea",
+    items: P.straits.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce strâmtoare este marcată?",
+    setup: m => { m.mode(["straits"]); m.physLabels(["seas"]); m.host.classList.add("labels-faint"); } };
+  Object.entries(S).forEach(([k, s]) => s.key = k);
+  Sets.ALL = S;
+  Sets.GROUPS = [["eu", "Europa politică"], ["ro", "România administrativă"], ["ape", "Ape"], ["fizic", "Insule, peninsule, mări"]];
+
+  /* potriviri */
+  Sets.MATCH = {
+    "tari-cap": { label: "Țară ↔ capitală", grp: "eu", pairs: GEO.COUNTRIES.map(c => [GEO.flag(c.id) + " " + c.n, c.cap]) },
+    "terr": { label: "Teritoriu ↔ cui aparține", grp: "eu", pairs: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => [t.n, t.of]) },
+    "gov": { label: "Stat ↔ formă de guvernământ", grp: "eu", pairs: GEO.COUNTRIES.filter(c => ["BEL", "NLD", "ESP", "NOR", "SWE", "DNK", "GBR", "LUX", "FRA", "DEU", "ITA", "ROU", "POL", "PRT", "CHE", "GRC", "AND", "MCO", "LIE", "VAT"].includes(c.id)).map(c => [c.n, c.gov === "M" ? "monarhie" : "republică"]) },
+    "jud-res": { label: "Județ ↔ reședință", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B").map(k => [k.n, k.seat]) },
+    "jud-dev": { label: "Județ ↔ regiune de dezvoltare", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "B").map(k => [k.n, GEO.DEV[k.dev].n]) },
+    "riu-ro": { label: "Râu ↔ în ce se varsă", grp: "ape", pairs: GEO.RO_RIVERS.filter(r => r.core).map(r => [r.n, r.into]) },
+    "riu-eu": { label: "Fluviu ↔ mare de vărsare", grp: "ape", pairs: GEO.EU_RIVERS.map(r => [r.n, r.sea]) },
+    "lac": { label: "Lac ↔ tip de lac", grp: "ape", pairs: [["Ladoga", "glaciar"], ["Vänern", "glaciar"], ["Bâlea", "glaciar"], ["Como", "glaciar"], ["Ohrid", "tectonic"], ["Prespa", "tectonic"], ["Sfânta Ana", "vulcanic"], ["Bolsena", "vulcanic"], ["Plitvice", "carstic"], ["Iezerul Ighiel", "carstic"], ["Lacul Roșu", "de baraj natural"], ["Cuejdel", "de baraj natural"], ["Razim–Sinoe", "litoral"], ["Laguna Veneției", "litoral"]] },
+    "ins-tara": { label: "Insulă ↔ țara căreia îi aparține", grp: "fizic", pairs: [["Sicilia", "Italia"], ["Sardinia", "Italia"], ["Corsica", "Franța"], ["Creta", "Grecia"], ["Rodos", "Grecia"], ["Corfu", "Grecia"], ["Mallorca", "Spania"], ["Ibiza", "Spania"], ["Gotland", "Suedia"], ["Öland", "Suedia"], ["Bornholm", "Danemarca"], ["Zealand", "Danemarca"], ["Saaremaa", "Estonia"], ["Rügen", "Germania"], ["Madeira", "Portugalia"], ["Azore", "Portugalia"], ["Lofoten", "Norvegia"], ["Svalbard", "Norvegia"], ["Åland", "Finlanda"], ["Insula Man", "Regatul Unit"]] },
+    "str-mari": { label: "Strâmtoare ↔ ce leagă", grp: "fizic", pairs: [["Gibraltar", "Atlantic – Mediterana"], ["Bosfor", "M. Neagră – M. Marmara"], ["Dardanele", "M. Marmara – M. Egee"], ["Kerci", "M. Azov – M. Neagră"], ["Messina", "Sicilia – Italia"], ["Bonifacio", "Corsica – Sardinia"], ["Öresund", "Danemarca – Suedia"], ["Pas-de-Calais", "Marea Britanie – Franța"], ["Otranto", "M. Adriatică – M. Ionică"]] }
+  };
+
+  /* nume normalizat pentru „harta oarbă” */
+  Sets.norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[ßẞ]/g, "ss")
+    .replace(/^(judetul|municipiul|marea|peninsula|insula|insulele|stramtoarea|str\.|lacul|golful|oceanul|raul|fluviul|p\.|m\.|bratul)\s+/, "").replace(/[^a-z]/g, "");
+  const ALT = { "Ron (Rhône)": ["ron", "rhone"], "Bug (de Sud)": ["bug"], "Geneva (Leman)": ["geneva", "leman"], "Boden (Constanța)": ["boden", "constanta"], "Marea Mânecii": ["manecii", "manecii", "canalulmanecii"], "Federația Rusă": ["rusia", "federatiarusa"], "Regatul Unit": ["regatulunit", "mareabritanie", "anglia"], "Republica Moldova": ["moldova", "republicamoldova"], "Vatican (Sfântul Scaun)": ["vatican", "sfantulscaun"], "Bosnia și Herțegovina": ["bosnia", "bosniasiherzegovina", "bosniaherzegovina", "bosniasihertegovina", "bosniahertegovina"], "Cehia": ["cehia", "republicaceha"], "Macedonia de Nord": ["macedonia", "macedoniadenord"], "Olanda": ["olanda", "tarilede jos", "nederland"], "Peninsula Italică": ["italica", "apenina"], "Dunărea": ["dunare", "dunarea"] };
+  Sets.accept = (input, label) => {
+    const a = Sets.norm(input); if (!a) return false;
+    const opts = [Sets.norm(label), Sets.norm(label.replace(/\s*\(.*\)/, "")), ...(ALT[label] || []).map(x => x.replace(/\s/g, ""))];
+    if (opts.includes(a)) return true;
+    const lev = (x, y) => { const d = Array.from({ length: x.length + 1 }, (_, i) => [i]); for (let j = 1; j <= y.length; j++) d[0][j] = j; for (let i = 1; i <= x.length; i++) for (let j = 1; j <= y.length; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1)); return d[x.length][y.length]; };
+    return opts.some(o => o.length >= 5 && lev(a, o) <= (o.length >= 9 ? 2 : 1));
+  };
+  /* numele unui id oarecare (pentru „ai apăsat pe…”) */
+  Sets.nameOf = id => {
+    if (!id) return null;
+    if (id === "land") return "uscat"; if (id === "ctx") return "o țară din afara listei";
+    for (const s of Object.values(S)) { const it = s.items.find(i => i.id === id); if (it) return it.label; }
+    const n = id.replace(/^(cap:|seat:)/, ""); if (GEO.CMAP[n]) return GEO.CMAP[n].n; if (GEO.KMAP[n]) return "județul " + GEO.KMAP[n].n; if (GEO.TMAP[n]) return GEO.TMAP[n].n;
+    if (id.startsWith("r:") && GEO.RRMAP[id.slice(2)]) return GEO.RRMAP[id.slice(2)].n;
+    if (id.startsWith("rv:") && GEO.ERMAP[id.slice(3)]) return GEO.ERMAP[id.slice(3)].n;
+    return null;
+  };
+})();

@@ -1,235 +1,272 @@
-/* Jocuri pe hartă: „Arată pe hartă”, „Ce e marcat?”, „Potrivește” */
+/* Jocuri pe hartă: Învață · Arată pe hartă · Ce e colorat? · Harta oarbă · Potrivește */
 const Games = {};
+Games.MODES = [
+  ["invata", "📖", "Învață", "Îți arăt fiecare element pe hartă, cu numele și ce trebuie să știi despre el."],
+  ["arata", "👆", "Arată pe hartă", "Primești un nume și apeși unde e. Ai 2 încercări și un indiciu."],
+  ["marcat", "🔦", "Ce e colorat?", "Un element se aprinde pe hartă; alegi numele din 4 variante."],
+  ["oarba", "✍️", "Harta oarbă", "Ca la test: pe hartă sunt numere, tu scrii numele fiecăruia."]
+];
+const modeName = m => (Games.MODES.find(x => x[0] === m) || [0, 0, m])[2];
+let _keyHandler = null;
+function setKeys(fn) { if (_keyHandler) document.removeEventListener("keydown", _keyHandler); _keyHandler = fn; if (fn) document.addEventListener("keydown", fn); }
 
-/* ---------- seturile ---------- */
-(function () {
-  const W = window.MAP_WATER.points;
-  const ptItems = (cats) => cats.flatMap(c => W[c].filter(p => !p.off).map(p => ({ id: "pt:" + c + ":" + p.n, label: p.n, x: p.x, y: p.y, cat: c })));
-  const S = {};
-  S["eu-tari"] = { grp: "Europa politică", label: "Țările Europei", mapType: "eu", kind: "shape", noun: "țară", key: "eu-tari", hide: ["caps", "labels"],
-    items: GEO.COUNTRIES.map(c => ({ id: c.id, label: c.n, reg: c.reg })), ask: i => `Arată pe hartă: <b>${i.label}</b>`, q: "Ce țară este marcată?" };
-  S["eu-cap"] = { grp: "Europa politică", label: "Capitalele Europei", mapType: "eu", kind: "dot", noun: "capitală", key: "eu-cap", hide: ["labels"],
-    items: GEO.COUNTRIES.map(c => ({ id: "cap:" + c.id, label: c.cap, reg: c.reg })), ask: i => `Arată capitala: <b>${i.label}</b>`, q: "Ce capitală este marcată?" };
-  S["eu-terr"] = { grp: "Europa politică", label: "Teritorii speciale", mapType: "eu", kind: "shape", noun: "teritoriu", key: "eu-terr", hide: ["caps", "labels"],
-    items: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => ({ id: t.id, label: t.n })), ask: i => `Arată pe hartă: <b>${i.label}</b>`, q: "Ce teritoriu este marcat?" };
-  S["ro-jud"] = { grp: "România administrativă", label: "Județele", mapType: "ro", kind: "shape", noun: "județ", key: "ro-jud", hide: ["labels", "rivers", "caps"],
-    items: GEO.COUNTIES.map(k => ({ id: k.id, label: k.id === "B" ? "București" : "Județul " + k.n, short: k.n })), ask: i => `Arată pe hartă: <b>${i.label}</b>`, q: "Ce județ este marcat?" };
-  S["ro-res"] = { grp: "România administrativă", label: "Reședințele de județ", mapType: "ro", kind: "dot", noun: "reședință", key: "ro-res", hide: ["labels", "rivers"],
-    items: GEO.COUNTIES.filter(k => k.id !== "IF").map(k => ({ id: "seat:" + k.id, label: k.seat })), ask: i => `Arată reședința: <b>${i.label}</b>`, q: "Ce reședință este marcată?" };
-  S["ro-reg-i"] = { grp: "România administrativă", label: "Regiuni istorice", mapType: "ro", kind: "region", noun: "regiune", key: "ro-reg-i", hide: ["labels", "rivers", "caps"],
-    items: Object.entries(GEO.HIST).map(([k, r]) => ({ id: k, label: r.n, ids: GEO.COUNTIES.filter(c => c.hist === k).map(c => c.id) })), ask: i => `Arată un județ din: <b>${i.label}</b>`, q: "Ce regiune istorică este colorată?" };
-  S["ro-reg-d"] = { grp: "România administrativă", label: "Regiuni de dezvoltare", mapType: "ro", kind: "region", noun: "regiune", key: "ro-reg-d", hide: ["labels", "rivers", "caps"],
-    items: Object.entries(GEO.DEV).map(([k, r]) => ({ id: k, label: r.n, ids: GEO.COUNTIES.filter(c => c.dev === k).map(c => c.id) })), ask: i => `Arată un județ din regiunea: <b>${i.label}</b>`, q: "Ce regiune de dezvoltare este colorată?" };
-  S["ro-riv"] = { grp: "Ape", label: "Râurile României", mapType: "ro", kind: "river", noun: "râu", key: "ro-riv", hide: ["labels", "caps"], onlyCoreRivers: true,
-    items: GEO.RO_RIVERS.filter(r => r.core).map(r => ({ id: "r:" + r.id, label: r.n })), ask: i => `Arată râul: <b>${i.label}</b>`, q: "Ce râu este marcat?" };
-  S["eu-fl"] = { grp: "Ape", label: "Fluviile Europei", mapType: "water", kind: "river", noun: "fluviu", key: "eu-fl", hide: ["pts"],
-    items: GEO.EU_RIVERS.map(r => ({ id: "rv:" + r.id, label: r.n })), ask: i => `Arată fluviul: <b>${i.label}</b>`, q: "Ce fluviu este marcat?" };
-  S["eu-lac"] = { grp: "Ape", label: "Lacurile mari", mapType: "water", kind: "shape", noun: "lac", key: "eu-lac", hide: ["pts", "rivers"],
-    items: GEO.LAKES.map(l => ({ id: "l:" + l.id, label: l.n })), ask: i => `Arată lacul: <b>${i.label}</b>`, q: "Ce lac este marcat?" };
-  S["fz-mari"] = { grp: "Insule, peninsule, mări", label: "Mări, golfuri, oceane", mapType: "water", kind: "point", noun: "mare", key: "fz-mari", hide: ["pts", "rivers"], tol: 42,
-    items: ptItems(["seas", "oceans"]), ask: i => `Arată: <b>${i.label}</b>`, q: "Ce mare / golf / ocean este marcat?" };
-  S["fz-pen"] = { grp: "Insule, peninsule, mări", label: "Peninsule", mapType: "water", kind: "point", noun: "peninsulă", key: "fz-pen", hide: ["pts", "rivers"], tol: 34,
-    items: ptItems(["peninsulas"]), ask: i => `Arată: <b>${i.label}</b>`, q: "Ce peninsulă este marcată?" };
-  S["fz-ins"] = { grp: "Insule, peninsule, mări", label: "Insule", mapType: "water", kind: "point", noun: "insulă", key: "fz-ins", hide: ["pts", "rivers"], tol: 22,
-    items: ptItems(["islands"]), ask: i => `Arată: <b>${i.label}</b>`, q: "Ce insulă este marcată?" };
-  S["fz-str"] = { grp: "Insule, peninsule, mări", label: "Strâmtori", mapType: "water", kind: "point", noun: "strâmtoare", key: "fz-str", hide: ["pts", "rivers"], tol: 20,
-    items: ptItems(["straits"]), ask: i => `Arată: <b>${i.label}</b>`, q: "Ce strâmtoare este marcată?" };
-  Games.SETS = S;
+/* ---------- Hub ---------- */
+Games.hub = function (root) {
+  setKeys(null);
+  root.innerHTML = `<div class="page"><div class="phead"><div><h1>Jocuri pe hartă</h1><p class="muted">Alege ce vrei să exersezi. Fiecare temă are 4 moduri de joc, de la ușor (Învață) la ca-n test (Harta oarbă).</p></div></div>
+  ${Sets.GROUPS.map(([g, gn]) => `<section class="hubsec"><h2>${gn}</h2><div class="topicgrid">${Object.values(Sets.ALL).filter(s => s.grp === g).map(s => {
+    const m = Store.mastery(s.key), pct = Math.round(m.good / s.items.length * 100);
+    return `<a class="topic" href="#/jocuri/s/${s.key}"><span class="ti">${s.icon}</span><span class="tt"><b>${s.label}</b><small>${s.items.length} elemente · ${pct}% stăpânite</small><span class="bar thin"><i style="width:${pct}%"></i></span></span><span class="go">›</span></a>`;
+  }).join("")}${Object.entries(Sets.MATCH).filter(([k, m]) => m.grp === g).map(([k, m]) => `<a class="topic match" href="#/jocuri/p/${k}"><span class="ti">🧩</span><span class="tt"><b>Potrivește: ${m.label.split(" ↔ ")[0]} ↔ ${m.label.split(" ↔ ")[1]}</b><small>${m.pairs.length} perechi · fără hartă</small></span><span class="go">›</span></a>`).join("")}</div></section>`).join("")}</div>`;
+};
 
-  /* seturi de potrivire */
-  const M = {};
-  M["tari-cap"] = { label: "Țară ↔ capitală", pairs: GEO.COUNTRIES.map(c => [c.n, c.cap]) };
-  M["jud-res"] = { label: "Județ ↔ reședință", pairs: GEO.COUNTIES.filter(k => k.id !== "IF").map(k => [k.n, k.seat]) };
-  M["riu-ro"] = { label: "Râu din România ↔ în ce se varsă", pairs: GEO.RO_RIVERS.filter(r => r.core).map(r => [r.n, r.into]) };
-  M["riu-eu"] = { label: "Fluviu european ↔ mare de vărsare", pairs: GEO.EU_RIVERS.map(r => [r.n, r.sea]) };
-  M["terr"] = { label: "Teritoriu ↔ cui aparține", pairs: GEO.TERRITORIES.filter(t => !["CYN"].includes(t.id)).map(t => [t.n, t.of]) };
-  M["lac"] = { label: "Lac ↔ tip de lac", pairs: [["Ladoga", "glaciar de calotă"], ["Vänern", "glaciar de calotă"], ["Mälaren", "glaciar de calotă"], ["Como", "glaciar montan"], ["Garda", "glaciar montan"], ["Bâlea", "glaciar montan"], ["Ohrid", "tectonic"], ["Prespa", "tectonic"], ["Sfânta Ana", "vulcanic"], ["Nemi", "vulcanic"], ["Plitvice", "carstic"], ["Lacul Roșu", "de baraj natural"], ["Cuejdel", "de baraj natural"], ["Razim–Sinoe", "litoral (lagună)"], ["Laguna Veneției", "litoral (lagună)"]] };
-  M["gov"] = { label: "Stat ↔ formă de guvernământ", pairs: GEO.COUNTRIES.filter(c => ["BEL", "NLD", "ESP", "NOR", "SWE", "DNK", "GBR", "LUX", "FRA", "DEU", "ITA", "ROU", "POL", "PRT", "CHE", "GRC"].includes(c.id)).map(c => [c.n, c.gov === "M" ? "monarhie" : "republică"]) };
-  Games.MATCH = M;
-})();
+/* ---------- alegerea modului ---------- */
+Games.setPage = function (root, key) {
+  const set = Sets.ALL[key]; if (!set) return Games.hub(root);
+  setKeys(null);
+  const o = Store.opts();
+  const weak = Games.weakItems(set);
+  root.innerHTML = `<div class="page"><a class="back" href="#/jocuri">← Toate temele</a>
+  <div class="setcard card"><div class="setprev" id="prev"></div><div class="setinfo"><span class="pill">${Sets.GROUPS.find(g => g[0] === set.grp)[1]}</span><h1 style="margin:.3em 0">${set.icon} ${set.label}</h1><p class="muted">${set.items.length} elemente. Începe cu „Învață” dacă e prima dată.</p>
+    <div class="optrow"><span class="small muted">Câte întrebări:</span><div class="seg" id="n">${[10, 20, 0].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n || "Toate (" + set.items.length + ")"}</button>`).join("")}</div></div>
+    <div class="optrow"><label class="chk"><input type="checkbox" id="wk" ${weak.length ? "" : "disabled"}> Doar ce am greșit${weak.length ? ` (${weak.length})` : " (încă nimic)"}</label></div>
+  </div></div>
+  <div class="modegrid">${Games.MODES.map(([k, ic, n, d]) => `<button class="mode" data-m="${k}"><span class="mi">${ic}</span><b>${n}</b><span>${d}</span></button>`).join("")}</div></div>`;
+  const pm = buildMap(set.map, $("#prev", root), { static: true }); set.setup(pm); Games.tint(pm, set);
+  $$("#n button", root).forEach(b => b.onclick = () => { $$("#n button", root).forEach(x => x.classList.toggle("on", x === b)); Store.setOpts({ n: +b.dataset.n }); });
+  $$(".mode", root).forEach(b => b.onclick = () => { Games._weak = $("#wk", root).checked; location.hash = `#/jocuri/s/${key}/${b.dataset.m}`; });
+};
+Games.weakItems = set => { const st = Store.stats(); return set.items.filter(i => { const e = st[set.key + "|" + i.id]; return e && e.b > 0 && e.b >= e.o; }); };
+/* colorează ușor elementele setului ca să se vadă ce e „de apăsat” */
+Games.tint = function (m, set) {
+  if (set.kind === "shape") set.items.forEach(i => m.cls(i.id, "cand"));
+  if (set.kind === "region") set.items.forEach(i => i.ids.forEach(id => m.cls(id, "cand")));
+  if (set.kind === "line") set.items.forEach(i => m.cls(i.id, "cand"));
+};
 
-/* ---------- meniu ---------- */
-Games.menu = function (root) {
-  const groups = {}; Object.entries(Games.SETS).forEach(([k, s]) => (groups[s.grp] = groups[s.grp] || []).push([k, s]));
-  root.innerHTML = `<div class="page"><h1>Jocuri pe hartă</h1><p class="muted">Trei feluri de joc. Alege un fel, apoi ce vrei să exersezi.</p>
-  <div class="grid g3" style="margin:16px 0 22px">
-    <div class="card tile"><div class="ic">👆</div><h3>Arată pe hartă</h3><p class="muted">Primești un nume și apeși pe hartă unde se află.</p></div>
-    <div class="card tile"><div class="ic">🔦</div><h3>Ce e marcat?</h3><p class="muted">Un element luminează pe hartă; alegi numele lui din 4 variante. Exact ca la test.</p></div>
-    <div class="card tile"><div class="ic">🧩</div><h3>Potrivește</h3><p class="muted">Unești perechi: țară–capitală, județ–reședință, râu–mare…</p></div></div>
-  <div class="seg" id="gt"><button data-t="arata" class="on">👆 Arată pe hartă</button><button data-t="marcat">🔦 Ce e marcat?</button><button data-t="potriv">🧩 Potrivește</button></div>
-  <div id="gm" style="margin-top:16px"></div></div>`;
-  let type = "arata";
-  const draw = () => {
-    const gm = $("#gm", root);
-    if (type === "potriv") {
-      gm.innerHTML = `<h3>Alege ce unim</h3><div class="menu-grid">${Object.entries(Games.MATCH).map(([k, m]) => `<button class="choice" data-k="${k}"><b>${m.label}</b><span>${m.pairs.length} perechi · ${Math.min(3, Math.ceil(m.pairs.length / 6))} runde</span></button>`).join("")}</div>`;
-      $$("[data-k]", gm).forEach(b => b.onclick = () => location.hash = "#/jocuri/potriv/" + b.dataset.k);
-      return;
-    }
-    gm.innerHTML = Object.entries(groups).map(([g, arr]) => `<h3 style="margin:18px 0 8px">${g}</h3><div class="menu-grid">${arr.map(([k, s]) => {
-      const m = Store.mastery(k); return `<button class="choice" data-k="${k}"><b>${s.label}</b><span>${s.items.length} elemente${m.tot ? ` · ${m.good}/${m.tot} stăpânite` : ""}</span></button>`;
-    }).join("")}</div>`).join("");
-    $$("[data-k]", gm).forEach(b => b.onclick = () => location.hash = "#/jocuri/" + type + "/" + b.dataset.k);
+/* ---------- carcasa unui joc ---------- */
+Games.shell = function (root, set, mode) {
+  root.innerHTML = `<div class="page game"><div class="gtop"><a class="back" href="#/jocuri/s/${set.key}">← ${set.label}</a><span class="pill">${modeName(mode)}</span><span class="sp"></span><div class="gstats"><span title="Scor">⭐ <b id="gscore">0</b></span><span id="gprog"></span></div></div>
+    <div class="pbar"><i id="gpbar"></i></div>
+    <div class="glayout"><div class="gmapwrap"><div class="gprompt hide" id="gprompt"></div><div id="gmap"></div><div class="gtoast" id="gtoast"></div></div><aside class="gpanel" id="gpanel"></aside></div></div>`;
+  const S = { root, set, mode, prompt: $("#gprompt", root), panel: $("#gpanel", root), toastEl: $("#gtoast", root) };
+  S.toast = (html, type = "") => { const t = S.toastEl; t.innerHTML = html; t.className = "gtoast show " + type; clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove("show"), 2200); };
+  S.prog = (i, n) => { $("#gprog", root).textContent = `${Math.min(i + 1, n)} / ${n}`; $("#gpbar", root).style.width = (i / n * 100) + "%"; };
+  S.score = v => $("#gscore", root).textContent = v;
+  return S;
+};
+Games.pick = function (set, all) {
+  const o = Store.opts(); let items = Games._weak ? Games.weakItems(set) : set.items.slice(); Games._weak = false;
+  if (!items.length) items = set.items.slice();
+  items = shuffle(items).map(x => ({ ...x })); if (!all && o.n) items = items.slice(0, o.n); return items;
+};
+const isCand = (set, id) => !!id && (set.kind === "region" ? !!GEO.KMAP[id] : set.items.some(i => i.id === id));
+
+/* evidențiază un element (sau o regiune) */
+function hl(m, set, it, cls = "hl") {
+  if (set.kind === "region") it.ids.forEach(id => m.cls(id, cls)); else m.cls(it.id, cls);
+}
+function itemCenter(m, set, it) {
+  if (set.kind === "region") { const cs = it.ids.map(id => m.center(id)).filter(Boolean); return [cs.reduce((a, c) => a + c[0], 0) / cs.length, cs.reduce((a, c) => a + c[1], 0) / cs.length]; }
+  return m.center(it.id);
+}
+function focusItem(m, set, it, ctx = 1) {
+  if (set.kind === "region") return m.focusMany(it.ids);
+  const b = m.bbox(it.id); if (!b) return; const w = b.x1 - b.x0, h = b.y1 - b.y0;
+  const minW = set.map === "ro" ? 320 : 260;
+  m.focusBox((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(minW * ctx, w * 1.7), Math.max(minW * ctx * m.H / m.W, h * 1.7));
+}
+
+/* ---------- Învață ---------- */
+Games.learn = function (root, set) {
+  const S = Games.shell(root, set, "invata"); let items = Games.pick(set, true), i = 0;
+  const m = buildMap(set.map, $("#gmap", root), { tip: id => isCand(set, id) ? (set.kind === "region" ? null : Sets.nameOf(id)) : null, onClick: id => { const j = items.findIndex(x => x.id === id || (x.ids && x.ids.includes(id))); if (j >= 0) { i = j; show(); } } });
+  set.setup(m); Games.tint(m, set);
+  const show = () => {
+    const it = items[i]; m.clearCls("hl", "sel"); m.clearFx(); hl(m, set, it, "hl");
+    m.labels.filter(L => L.force).forEach(L => { L.force = false; }); m.clearLabels(); if (set.key === "eu-cap") m.countryLabels(); if (set.key === "ro-res") m.countyLabels(id => GEO.KMAP[id].n, 11);
+    const c = itemCenter(m, set, it); if (c) { const L = m.addLabel("_lbl", it.label, c[0], c[1] - (set.kind === "dot" ? 16 : 0), 15, 999, "biglbl"); L.force = true; m.relayout(); }
+    if (set.kind === "dot" && c) m.pulse(c[0], c[1]);
+    focusItem(m, set, it, 1.6);
+    S.prog(i, items.length); $("#gpbar", root).style.width = ((i + 1) / items.length * 100) + "%";
+    S.panel.innerHTML = `<div class="card infocard">${it.info}</div>
+      <div class="row navrow"><button class="btn ghost" id="pv" ${i ? "" : "disabled"}>← Înapoi</button><span class="sp muted small" style="text-align:center">${i + 1} din ${items.length}</span><button class="btn teal" id="nx">${i + 1 < items.length ? "Următorul →" : "Gata"}</button></div>
+      <p class="small muted">Poți apăsa și direct pe hartă. Taste: ← →</p>
+      <div class="card soft"><b>Te-ai uitat la toate?</b><p class="small muted" style="margin:.3em 0 .6em">Verifică-te imediat cu „Ce e colorat?”.</p><a class="btn sm coral" href="#/jocuri/s/${set.key}/marcat">Testează-mă →</a></div>`;
+    $("#pv", S.panel).onclick = () => { if (i) { i--; show(); } };
+    $("#nx", S.panel).onclick = () => { if (i + 1 < items.length) { i++; show(); } else location.hash = `#/jocuri/s/${set.key}/marcat`; };
   };
-  $$("#gt button", root).forEach(b => b.onclick = () => { type = b.dataset.t; $$("#gt button", root).forEach(x => x.classList.toggle("on", x === b)); draw(); });
-  draw();
+  setKeys(e => { if (e.key === "ArrowRight") $("#nx", S.panel).click(); if (e.key === "ArrowLeft") $("#pv", S.panel).click(); });
+  show();
 };
 
-/* ---------- hartă pentru joc ---------- */
-Games.buildMap = function (host, set, opts) {
-  const m = set.mapType === "eu" ? buildEuropeMap(host, opts) : set.mapType === "ro" ? buildRomaniaMap(host, opts) : buildWaterMap(host, opts);
-  (set.hide || []).forEach(l => m.show(l, false));
-  if (set.mapType === "eu") { m.show("caps", set.kind === "dot"); m.show("micro", set.key !== "eu-cap"); m.show("ovl", set.key === "eu-terr"); m.show("inset", set.key !== "eu-cap"); }
-  if (set.mapType === "ro") { m.show("labels", false); m.show("caps", set.kind === "dot"); m.show("rivers", set.kind === "river"); }
-  if (set.onlyCoreRivers) { const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id)); m.items.forEach((it, id) => { if (id.startsWith("r:") && !core.has(id)) it.groups.forEach(g => g.style.display = "none"); }); }
-  m.show("pts", false);
-  if (set.mapType === "water" && set.kind !== "river") m.show("rivers", false);
-  return m;
-};
-Games.nameOf = function (set, id) {
-  if (!id) return "nimic";
-  const it = set.items.find(i => i.id === id); if (it) return it.label;
-  if (set.mapType === "eu") { const n = id.startsWith("cap:") ? id.slice(4) : id; const c = GEO.CMAP[n]; if (c) return id.startsWith("cap:") ? c.cap : c.n; const t = GEO.TMAP[n]; if (t) return t.n; }
-  if (set.mapType === "ro") { const n = id.replace("seat:", ""); const k = GEO.KMAP[n]; if (k) return id.startsWith("seat:") ? k.seat : "Județul " + k.n; if (id.startsWith("r:")) { const r = GEO.RRMAP[id.slice(2)]; if (r) return r.n; } }
-  if (id.startsWith("rv:")) { const r = GEO.ERMAP[id.slice(3)]; if (r) return r.n; }
-  if (id.startsWith("l:")) return "Lacul " + id.slice(2);
-  return null;
-};
-
-/* ---------- Arată pe hartă + Ce e marcat ---------- */
-Games.play = function (root, type, setId) {
-  const set = Games.SETS[setId]; if (!set) { location.hash = "#/jocuri"; return; }
-  const N = Math.min(set.items.length, 15);
-  root.innerHTML = `<div class="page"><div class="gamebar"><button class="btn ghost sm" id="back">← Înapoi</button><h2 style="margin:0">${type === "arata" ? "👆 Arată pe hartă" : "🔦 Ce e marcat?"} · ${set.label}</h2><span class="sp"></span>
-    <div class="score"><span>Scor <span class="n" id="sc">0</span></span><span class="streak" id="st"></span><span class="muted" id="pg"></span></div></div>
-  <div class="split"><div id="map"></div><div class="card" id="side"></div></div></div>`;
-  $("#back", root).onclick = () => location.hash = "#/jocuri";
-  let items = shuffle(set.items).slice(0, N), i = 0, score = 0, streak = 0, hist = [], answered = false, cur = null, map = null, chosen = [];
-  const onClick = (id, node, ev, pt) => {
-    if (type !== "arata" || answered || !cur) return;
-    judge(id, pt);
-  };
-  map = Games.buildMap($("#map", root), set, { onClick });
-  const tolFor = () => Math.max(9, (set.tol || 30) / Math.max(1, map.k * 0.75));
-  const side = $("#side", root);
-  const setStreakUI = () => { $("#st", root).innerHTML = hist.slice(-8).map(h => `<i class="${h ? "ok" : "bad"}"></i>`).join(""); };
-
-  function nextQ() {
-    if (i >= items.length) return finish();
-    cur = items[i]; answered = false; chosen = []; map.clearCls("hl"); map.clearCls("ok"); map.clearCls("bad"); map.clearCls("sel"); map.clearFx();
-    $("#pg", root).textContent = `${i + 1} / ${items.length}`;
-    if (type === "arata") {
-      side.innerHTML = `<div class="prompt">${set.ask(cur)}<small>Poți mări harta. O singură încercare.</small></div><div id="fb"></div>`;
+/* ---------- Arată pe hartă + Ce e colorat? ---------- */
+Games.play = function (root, set, mode) {
+  const S = Games.shell(root, set, mode); let items = Games.pick(set), i = 0, score = 0, tries = 0, hintUsed = false, locked = false; const log = []; const t0 = Date.now();
+  const m = buildMap(set.map, $("#gmap", root), {
+    tip: id => mode === "arata" ? null : null,
+    hoverable: id => mode === "arata" && isCand(set, id),
+    onClick: (id) => { if (mode === "arata") clickArata(id); }
+  });
+  set.setup(m); Games.tint(m, set); m.host.classList.add("playing");
+  S.prompt.classList.toggle("hide", mode !== "arata");
+  const cur = () => items[i];
+  const next = () => { i++; if (i >= items.length) return finish(); ask(); };
+  function ask() {
+    tries = 0; hintUsed = false; locked = false; const it = cur();
+    m.clearCls("hl", "ok", "bad", "rev", "sel", "flash"); m.clearFx(); m.labels.filter(L => L.id === "_lbl" || L.id === "_bad").forEach(L => L.t.remove()); m.labels = m.labels.filter(L => L.id !== "_lbl" && L.id !== "_bad");
+    S.prog(i, items.length);
+    if (mode === "arata") {
+      S.prompt.innerHTML = `<span class="pq">${set.ask(it)}</span><span class="pt" id="ptries">2 încercări</span>`;
+      S.panel.innerHTML = `<div class="card"><div class="small muted dupq">Întrebarea ${i + 1} din ${items.length}</div><div class="bigq dupq">${set.ask(it)}</div>
+        <div class="row arow"><button class="btn ghost" id="hint">💡 Indiciu</button><button class="btn ghost" id="skip">Nu știu</button></div><p class="small muted dupq" style="margin-top:10px">Poți mări harta (rotița, două degete sau +).</p></div>${logHtml()}`;
+      $("#hint", S.panel).onclick = hint; $("#skip", S.panel).onclick = () => reveal(false, "Nicio problemă – uite unde este.");
+      if (m.k > 1.01 && set.map !== "phys") m.reset(true);
     } else {
-      mark(cur);
-      const opts = distract(cur);
-      side.innerHTML = `<div class="prompt">${set.q}<small>Alege varianta corectă.</small></div><div class="opts">${opts.map(o => `<button class="opt" data-l="${esc(o.label)}">${o.label}</button>`).join("")}</div><div id="fb"></div>`;
-      $$(".opt", side).forEach(b => b.onclick = () => answerB(b));
+      hl(m, set, it, "hl"); const c = itemCenter(m, set, it);
+      if (set.kind === "dot" && c) m.pulse(c[0], c[1]);
+      const b = set.kind === "region" ? null : m.bbox(it.id);
+      if (b && (b.x1 - b.x0) * (b.y1 - b.y0) < 900) focusItem(m, set, it, 2.2); else if (m.k > 1.01) m.reset(true);
+      const opts = distract(it);
+      S.panel.innerHTML = `<div class="card"><div class="small muted">Întrebarea ${i + 1} din ${items.length}</div><div class="bigq">${set.q}</div><div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
+      $$(".opt", S.panel).forEach(bt => bt.onclick = () => answerB(bt));
     }
   }
-  /* evidențiere element */
-  function mark(it, cls = "hl") {
-    if (set.kind === "region") { it.ids.forEach(id => { map.cls(id, cls); }); return; }
-    if (set.kind === "point") { map.pulse(it.x, it.y); if (map.k < 1.2) map.focusBox(it.x, it.y, 300, 190, 1.3); return; }
-    map.cls(it.id, cls);
-    if (set.kind === "dot") { const d = map.items.get(it.id); if (d && d.dots[0]) { const t = d.dots[0].getAttribute("transform").match(/translate\(([-\d.]+),([-\d.]+)\)/); map.pulse(+t[1], +t[2]); } }
-    if (set.kind === "shape" && cls === "hl" && set.mapType === "eu" && ["GRL", "NSV", "NJM"].includes(it.id)) { /* inset vizibil */ }
-  }
+  function logHtml() { return log.length ? `<div class="card soft log"><div class="small muted">Până acum</div>${log.slice(-6).reverse().map(l => `<div class="logi ${l.ok ? "ok" : "bad"}">${l.ok ? "✓" : "✗"} ${l.label}</div>`).join("")}</div>` : ""; }
   function distract(it) {
     let pool = set.items.filter(x => x.id !== it.id);
     if (it.reg) { const same = pool.filter(x => x.reg === it.reg); pool = shuffle(same).slice(0, 2).concat(shuffle(pool.filter(x => !same.includes(x)))); }
-    else pool = shuffle(pool);
-    const seen = new Set([it.label]); const out = [];
-    for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
+    else { const c = itemCenter(m, set, it); if (c) pool = pool.map(x => ({ x, d: (() => { const q = itemCenter(m, set, x); return q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9; })() })).sort((a, b) => a.d - b.d).map(o => o.x); pool = shuffle(pool.slice(0, 5)).concat(shuffle(pool.slice(5))); }
+    const seen = new Set([it.label]), out = []; for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
     return shuffle([it, ...out]);
   }
-  function judge(id, pt) {
-    let ok = false;
-    if (set.kind === "region") ok = !!id && cur.ids.includes(id);
-    else if (set.kind === "point") { if (!pt) return; const d = Math.hypot(pt[0] - cur.x, pt[1] - cur.y); ok = d <= tolFor(); }
-    else ok = id === cur.id || (set.mapType === "eu" && normId(id) === cur.id);
-    if (!id && set.kind !== "point") return; // click în gol: ignoră
-    answered = true;
-    let msg;
-    if (ok) { msg = "Corect!"; mark(cur, "ok"); }
-    else {
-      const nm = set.kind === "point" ? null : Games.nameOf(set, id);
-      if (id && set.kind !== "point") map.cls(id, "bad");
-      mark(cur, "ok");
-      if (set.kind === "point") { map.clearFx(); map.pulse(cur.x, cur.y, "#3a9d5d"); }
-      msg = set.kind === "point" ? `Nu chiar. Zona corectă pentru <b>${cur.label}</b> e marcată.` : `Ai apăsat: <b>${nm || "în afara țintei"}</b>. Era <b>${cur.label}</b>.`;
-      if (set.kind === "region") msg = `Ai apăsat: <b>${nm || "—"}</b>. Județele regiunii <b>${cur.label}</b> sunt evidențiate.`;
-    }
-    record(ok, msg);
+  function clickArata(id) {
+    if (locked) return; const it = cur();
+    const ok = set.kind === "region" ? !!id && it.ids.includes(id) : id === it.id;
+    if (!ok && !isCand(set, id)) { S.toast(set.map === "phys" ? "Apasă pe una dintre formele colorate de pe hartă." : "Apasă pe una dintre zonele din joc.", "info"); return; }
+    if (ok) { const pts = (tries ? 5 : 10) - (hintUsed ? 3 : 0); score += pts; S.score(score); hl(m, set, it, "ok"); const c = itemCenter(m, set, it); if (c) m.pulse(c[0], c[1], "#2e9e5b"); S.toast(`✓ Corect! +${pts}`, "ok"); done(true); setTimeout(next, 950); return; }
+    tries++;
+    const nm = set.kind === "region" ? (GEO.KMAP[id] ? "județul " + GEO.KMAP[id].n : "altă zonă") : Sets.nameOf(id) || "altă zonă";
+    m.cls(id, "flash"); setTimeout(() => m.cls(id, "flash", false), 1300);
+    const c = set.kind === "region" ? m.center(id) : itemCenter(m, set, { id }); if (c) { const L = m.addLabel("_bad", nm, c[0], c[1], 13, 998, "badlbl"); L.force = true; m.relayout(); setTimeout(() => { L.t.remove(); m.labels = m.labels.filter(x => x !== L); }, 1500); }
+    if (tries === 1) { S.toast(`✗ Acolo e <b>${nm}</b>. Mai ai o încercare.`, "bad"); const pt = $("#ptries", root); if (pt) pt.textContent = "ultima încercare"; }
+    else reveal(false, `Acolo e <b>${nm}</b>.`);
+  }
+  function hint() { if (hintUsed) return; hintUsed = true; const it = cur(); const c = itemCenter(m, set, it); if (!c) return; const off = 60; m.focusBox(c[0] + (Math.random() - .5) * off, c[1] + (Math.random() - .5) * off, set.map === "ro" ? 420 : 380, (set.map === "ro" ? 420 : 380) * m.H / m.W); S.toast("💡 Am mărit harta în jurul răspunsului (−3 puncte).", "info"); $("#hint", S.panel).disabled = true; }
+  function reveal(ok, msg) {
+    locked = true; const it = cur(); S.prompt.innerHTML = `<span class="pq">Aici este <b>${it.label}</b></span>`; hl(m, set, it, "rev"); const c = itemCenter(m, set, it); if (c) { m.pulse(c[0], c[1]); const L = m.addLabel("_lbl", it.label, c[0], c[1] - (set.kind === "dot" ? 16 : 0), 15, 999, "biglbl"); L.force = true; m.relayout(); }
+    focusItem(m, set, it, 1.4); done(false);
+    S.panel.innerHTML = `<div class="card"><div class="feedback bad">${msg} Răspunsul corect e evidențiat pe hartă.</div><div class="card soft infocard" style="margin-top:10px">${it.info}</div><button class="btn teal wide" id="nx" style="margin-top:12px">Următoarea → <kbd>Enter</kbd></button></div>${logHtml()}`;
+    $("#nx", S.panel).onclick = next;
   }
   function answerB(btn) {
-    if (answered) return; answered = true;
-    const ok = btn.dataset.l === cur.label;
-    $$(".opt", side).forEach(b => { b.disabled = true; if (b.dataset.l === cur.label) b.classList.add("ok"); });
-    if (!ok) btn.classList.add("bad");
-    record(ok, ok ? "Corect!" : `Era <b>${cur.label}</b>.`);
+    if (locked) return; locked = true; const it = cur(); const ok = btn.dataset.l === it.label;
+    $$(".opt", S.panel).forEach(b => { b.disabled = true; if (b.dataset.l === it.label) b.classList.add("ok"); }); if (!ok) btn.classList.add("bad");
+    if (ok) { score += 10; S.score(score); m.clearCls("hl"); hl(m, set, it, "ok"); }
+    done(ok);
+    $("#fb", S.panel).innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${ok ? "✓ Corect!" : `✗ Este <b>${it.label}</b>.`}</div>${ok ? "" : `<div class="card soft infocard" style="margin-top:8px">${it.info}</div>`}<button class="btn teal wide" id="nx" style="margin-top:10px">Următoarea → <kbd>Enter</kbd></button>`;
+    $("#nx", S.panel).onclick = next; if (ok) setTimeout(() => { if (cur() === it && locked) next(); }, 1100);
   }
-  function record(ok, msg) {
-    Store.rec(set.key, cur.id, ok);
-    hist.push(ok); setStreakUI();
-    if (ok) { streak++; score += 10 + Math.min(10, streak - 1) * 2; } else streak = 0;
-    $("#sc", root).textContent = score;
-    const fb = $("#fb", side);
-    fb.innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}">${ok ? "✓" : "✗"} ${msg}</div>${ok ? "" : `<button class="btn teal" id="nx" style="margin-top:10px">Următoarea →</button>`}`;
-    items[i]._ok = ok; i++;
-    if (ok) setTimeout(nextQ, 950); else $("#nx", side).onclick = nextQ;
-  }
-  function finish() {
-    const right = items.filter(x => x._ok).length; const pct = Math.round(right / items.length * 100);
-    Store.setBest("g_" + type + "_" + set.key, score);
-    Store.addHist({ t: Date.now(), kind: "joc", name: (type === "arata" ? "Arată: " : "Marcat: ") + set.label, pct, n: items.length });
-    if (pct >= 80) confetti();
-    const missed = items.filter(x => !x._ok);
-    side.innerHTML = `<div class="result"><div class="big">${pct}%</div><h2>${right} din ${items.length} corecte</h2><p class="muted">Scor: ${score} · record: ${Store.best("g_" + type + "_" + set.key)}</p>
-      ${missed.length ? `<div class="note warn" style="text-align:left"><b>De repetat:</b> ${missed.map(m => m.label).join(", ")}</div>` : `<div class="note" style="text-align:left">Fără nicio greșeală! 🎉</div>`}
-      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn teal" id="again">Din nou</button><button class="btn ghost" id="menu">Alt joc</button></div></div>`;
-    $("#again", side).onclick = () => Games.play(root, type, setId); $("#menu", side).onclick = () => location.hash = "#/jocuri";
-    $("#pg", root).textContent = "gata";
-  }
-  nextQ();
+  function done(ok) { const it = cur(); if (it._done) return; it._done = true; it._ok = ok; log.push({ ok, label: it.label }); Store.rec(set.key, it.id, ok); }
+  function finish() { setKeys(null); Games.results(S, m, items, score, mode, Date.now() - t0); }
+  setKeys(e => {
+    if (e.key === "Enter") { const nx = $("#nx", S.panel); if (nx) { e.preventDefault(); nx.click(); } }
+    if (mode === "marcat" && /^[1-4]$/.test(e.key)) { const b = $$(".opt", S.panel)[+e.key - 1]; if (b && !b.disabled) b.click(); }
+    if (mode === "arata" && (e.key === "h" || e.key === "H")) hint();
+  });
+  ask();
+};
+
+/* ---------- rezultate (harta rămâne, cu ce ai greșit) ---------- */
+Games.results = function (S, m, items, score, mode, ms) {
+  const set = S.set; const right = items.filter(x => x._ok).length; const pct = Math.round(right / items.length * 100);
+  $("#gpbar", S.root).style.width = "100%"; $("#gprog", S.root).textContent = "gata";
+  S.prompt.classList.add("hide"); m.host.classList.remove("playing");
+  Store.setBest(set.key + "_" + mode, pct); Store.addHist({ t: Date.now(), kind: "joc", name: `${set.label} · ${modeName(mode)}`, pct, n: items.length, key: set.key, mode });
+  if (pct >= 80) confetti();
+  m.clearCls("hl", "ok", "bad", "rev", "flash"); m.clearFx(); m.clearLabels();
+  items.forEach(it => { hl(m, set, it, it._ok ? "ok" : "badx"); if (!it._ok) { const c = itemCenter(m, set, it); if (c) m.addLabel(it.id, it.label, c[0], c[1], 12, 50, "badlbl"); } });
+  m.relayout(); m.reset(true);
+  const missed = items.filter(x => !x._ok);
+  const msg = pct === 100 ? "Perfect! 🎉" : pct >= 80 ? "Foarte bine!" : pct >= 50 ? "Pe drumul cel bun." : "Mai exersează – merge din ce în ce mai bine.";
+  S.panel.innerHTML = `<div class="card result"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div><h2>${msg}</h2><p class="muted">${right} din ${items.length} corecte · ⭐ ${score} · ${Math.round(ms / 1000)} s</p>
+    ${missed.length ? `<div class="note warn" style="text-align:left"><b>Pe hartă, cu roșu, sunt cele greșite:</b><div class="chips" style="margin-top:6px">${missed.map(x => `<span class="chip" data-id="${esc(x.id)}">${x.label}</span>`).join("")}</div></div>` : ""}
+    <div class="col" style="margin-top:14px">${missed.length ? `<button class="btn coral wide" id="redo">Reia doar cele greșite (${missed.length})</button>` : ""}<button class="btn teal wide" id="again">Joacă din nou</button><a class="btn ghost wide" href="#/jocuri/s/${set.key}">Alt mod de joc</a></div></div>`;
+  $$(".chip[data-id]", S.panel).forEach(c => c.onclick = () => { const it = items.find(x => x.id === c.dataset.id); focusItem(m, set, it, 1.6); });
+  const r = $("#redo", S.panel); if (r) r.onclick = () => { Games._only = missed.map(x => x.id); Games.start(S.root, set.key, mode); };
+  $("#again", S.panel).onclick = () => Games.start(S.root, set.key, mode);
+};
+
+/* ---------- Harta oarbă ---------- */
+Games.blind = function (root, set) {
+  const S = Games.shell(root, set, "oarba"); const n = Math.min(Store.opts().n || 10, 12, set.items.length);
+  let items = Games.pick(set, true).slice(0, n); const t0 = Date.now();
+  const m = buildMap(set.map, $("#gmap", root), {}); set.setup(m); m.clearLabels(); m.host.classList.add("blindmode");
+  items.forEach((it, k) => { hl(m, set, it, "blind"); const c = itemCenter(m, set, it); if (c) m.badge(c[0], c[1], String(k + 1)); });
+  if (set.map !== "phys" && set.map !== "ro") m.focusMany(items.map(i => i.ids ? i.ids[0] : i.id));
+  S.prog(0, 1); $("#gprog", root).textContent = `${n} elemente`;
+  const names = shuffle(set.items.map(i => i.label));
+  S.panel.innerHTML = `<div class="card"><div class="bigq" style="margin-top:0">Scrie numele fiecărui număr</div><p class="small muted">Diacriticele și literele mari nu contează. Poți folosi lista de nume.</p>
+    <label class="chk small"><input type="checkbox" id="bank" checked> Arată lista de nume (mai ușor)</label>
+    <datalist id="dl">${names.map(x => `<option value="${esc(x)}">`).join("")}</datalist>
+    <div class="blindlist">${items.map((it, k) => `<label class="bl"><span class="num">${k + 1}</span><input type="text" data-k="${k}" list="dl" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${set.noun}…"><span class="res"></span></label>`).join("")}</div>
+    <button class="btn teal wide" id="chk" style="margin-top:12px">Verifică</button></div>`;
+  $("#bank", S.panel).onchange = e => $$(".bl input", S.panel).forEach(x => e.target.checked ? x.setAttribute("list", "dl") : x.removeAttribute("list"));
+  $$(".bl input", S.panel).forEach(inp => { inp.onfocus = () => { const it = items[+inp.dataset.k]; m.clearCls("sel"); hl(m, set, it, "sel"); }; inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); const nx = S.panel.querySelector(`.bl input[data-k="${+inp.dataset.k + 1}"]`); if (nx) nx.focus(); else $("#chk", S.panel).click(); } }; });
+  $("#chk", S.panel).onclick = () => {
+    let right = 0;
+    $$(".bl", S.panel).forEach((row, k) => { const it = items[k], inp = $("input", row); const ok = Sets.accept(inp.value, it.label); it._ok = ok; if (ok) right++; inp.disabled = true; row.classList.add(ok ? "ok" : "bad"); $(".res", row).innerHTML = ok ? "✓" : `✗ <b>${it.label}</b>`; Store.rec(set.key, it.id, ok); m.clearCls("sel", "blind"); hl(m, set, it, ok ? "ok" : "badx"); });
+    const pct = Math.round(right / items.length * 100); if (pct >= 80) confetti();
+    Store.addHist({ t: Date.now(), kind: "joc", name: `${set.label} · Harta oarbă`, pct, n: items.length, key: set.key, mode: "oarba" });
+    $("#chk", S.panel).outerHTML = `<div class="feedback ${pct >= 50 ? "ok" : "bad"}" style="margin-top:12px">${right} din ${items.length} corecte (${pct}%) · ${Math.round((Date.now() - t0) / 1000)} s</div><div class="col" style="margin-top:10px"><button class="btn teal wide" id="again">Altă hartă oarbă</button><a class="btn ghost wide" href="#/jocuri/s/${set.key}/invata">Învață-le din nou</a></div>`;
+    $("#again", S.panel).onclick = () => Games.start(root, set.key, "oarba");
+    $("#gpbar", root).style.width = "100%";
+  };
+  setKeys(null); setTimeout(() => { const f = $(".bl input", S.panel); if (f && window.innerWidth > 800) f.focus(); }, 300);
 };
 
 /* ---------- Potrivește ---------- */
-Games.match = function (root, setId) {
-  const m = Games.MATCH[setId]; if (!m) { location.hash = "#/jocuri"; return; }
-  root.innerHTML = `<div class="page"><div class="gamebar"><button class="btn ghost sm" id="back">← Înapoi</button><h2 style="margin:0">🧩 Potrivește · ${m.label}</h2><span class="sp"></span><div class="score"><span class="timer" id="tm">0:00</span><span>Greșeli <span class="n" id="er">0</span></span><span class="muted" id="rd"></span></div></div><div class="card" id="arena"></div></div>`;
-  $("#back", root).onclick = () => location.hash = "#/jocuri";
-  const rounds = Math.min(3, Math.ceil(m.pairs.length / 6));
-  let pool = shuffle(m.pairs); let round = 0, errors = 0, matched = 0, total = 0; const t0 = Date.now();
-  const timer = setInterval(() => { if (!document.body.contains($("#tm", root))) { clearInterval(timer); return; } const s = Math.floor((Date.now() - t0) / 1000); $("#tm", root).textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500);
+Games.match = function (root, key) {
+  const M = Sets.MATCH[key]; if (!M) return Games.hub(root); setKeys(null);
+  root.innerHTML = `<div class="page"><a class="back" href="#/jocuri">← Toate temele</a><div class="gtop"><h1 style="margin:0">🧩 ${M.label}</h1><span class="sp"></span><div class="gstats"><span class="timer" id="tm">0:00</span><span>Greșeli: <b id="er">0</b></span><span id="rd"></span></div></div><div class="pbar"><i id="gpbar"></i></div><div class="card" id="arena"></div></div>`;
+  const per = 6, rounds = Math.min(4, Math.ceil(M.pairs.length / per)); const pool = shuffle(M.pairs); let round = 0, errors = 0, total = 0; const t0 = Date.now();
+  const timer = setInterval(() => { const t = $("#tm", root); if (!t) return clearInterval(timer); const s = Math.floor((Date.now() - t0) / 1000); t.textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }, 500);
   function nextRound() {
     if (round >= rounds) return finish();
-    const batch = pool.slice(round * 6, round * 6 + 6); total += batch.length; round++;
-    $("#rd", root).textContent = `runda ${round}/${rounds}`;
-    const L = shuffle(batch.map((p, i) => ({ t: p[0], a: p[1], i }))), R = shuffle(batch.map((p, i) => ({ t: p[1], i })));
-    $("#arena", root).innerHTML = `<p class="muted">Apasă un element din stânga, apoi perechea lui din dreapta.</p><div class="match"><div class="col" id="cl">${L.map(x => `<button class="mbtn" data-i="${x.i}" data-a="${esc(x.a)}">${x.t}</button>`).join("")}</div><div class="col" id="cr">${R.map(x => `<button class="mbtn" data-i="${x.i}" data-t="${esc(x.t)}">${x.t}</button>`).join("")}</div></div>`;
+    const batch = pool.slice(round * per, round * per + per); if (!batch.length) return finish(); total += batch.length; round++;
+    $("#rd", root).textContent = `runda ${round}/${rounds}`; $("#gpbar", root).style.width = ((round - 1) / rounds * 100) + "%";
+    const L = shuffle(batch.map((p, i) => ({ t: p[0], a: p[1] }))), R = shuffle([...new Set(batch.map(p => p[1]))]);
+    $("#arena", root).innerHTML = `<p class="muted">Apasă un element din stânga, apoi perechea lui din dreapta. ${R.length < batch.length ? "Unele variante din dreapta se folosesc de mai multe ori." : ""}</p><div class="match"><div class="col" id="cl">${L.map(x => `<button class="mbtn" data-a="${esc(x.a)}">${x.t}</button>`).join("")}</div><div class="col" id="cr">${R.map(x => `<button class="mbtn r" data-t="${esc(x)}">${x}</button>`).join("")}</div></div>`;
     let left = null, done = 0;
     $$("#cl .mbtn", root).forEach(b => b.onclick = () => { $$("#cl .mbtn", root).forEach(x => x.classList.remove("sel")); b.classList.add("sel"); left = b; });
     $$("#cr .mbtn", root).forEach(b => b.onclick = () => {
-      if (!left) return;
-      const ok = left.dataset.a === b.dataset.t;
-      Store.rec("match-" + setId, left.textContent, ok);
-      if (ok) { left.classList.remove("sel"); left.classList.add("done"); b.classList.add("done"); left = null; done++; matched++; if (done === batch.length) setTimeout(nextRound, 600); }
-      else { errors++; $("#er", root).textContent = errors; b.classList.add("shake"); left.classList.add("shake"); setTimeout(() => { b.classList.remove("shake"); }, 400); setTimeout(() => left && left.classList.remove("shake"), 400); }
+      if (!left) { b.classList.add("shake"); setTimeout(() => b.classList.remove("shake"), 400); return; }
+      const ok = left.dataset.a === b.dataset.t; Store.rec("match-" + key, left.textContent, ok);
+      if (ok) { left.classList.remove("sel"); left.classList.add("done"); left.innerHTML += ` <small>→ ${b.dataset.t}</small>`; b.classList.add("pulse-ok"); setTimeout(() => b.classList.remove("pulse-ok"), 500); left = null; done++;
+        const remaining = $$("#cl .mbtn:not(.done)", root).map(x => x.dataset.a); $$("#cr .mbtn", root).forEach(r => { if (!remaining.includes(r.dataset.t)) r.classList.add("done"); });
+        if (done === batch.length) setTimeout(nextRound, 650); }
+      else { errors++; $("#er", root).textContent = errors; [b, left].forEach(x => { x.classList.add("shake"); setTimeout(() => x.classList.remove("shake"), 400); }); }
     });
   }
   function finish() {
-    clearInterval(timer); const s = Math.round((Date.now() - t0) / 1000); const pct = Math.max(0, Math.round((total - errors) / total * 100));
-    Store.addHist({ t: Date.now(), kind: "joc", name: "Potrivește: " + m.label, pct, n: total });
-    if (pct >= 80) confetti();
-    $("#arena", root).innerHTML = `<div class="result"><div class="big">${s}s</div><h2>${total} perechi, ${errors} ${errors === 1 ? "greșeală" : "greșeli"}</h2><div class="row" style="justify-content:center;margin-top:16px"><button class="btn teal" id="again">Din nou</button><button class="btn ghost" id="menu">Alt joc</button></div></div>`;
-    $("#again", root).onclick = () => Games.match(root, setId); $("#menu", root).onclick = () => location.hash = "#/jocuri";
+    clearInterval(timer); const s = Math.round((Date.now() - t0) / 1000); const pct = Math.max(0, Math.round((total - errors) / total * 100)); $("#gpbar", root).style.width = "100%";
+    Store.addHist({ t: Date.now(), kind: "joc", name: "Potrivește: " + M.label, pct, n: total }); if (pct >= 80) confetti();
+    $("#arena", root).innerHTML = `<div class="result"><div class="ring" style="--p:${pct}"><span>${pct}%</span></div><h2>${total} perechi în ${s} s</h2><p class="muted">${errors} ${errors === 1 ? "greșeală" : "greșeli"}</p><div class="row" style="justify-content:center"><button class="btn teal" id="again">Din nou</button><a class="btn ghost" href="#/jocuri">Alt joc</a></div></div>`;
+    $("#again", root).onclick = () => Games.match(root, key);
   }
   nextRound();
 };
 
-Games.render = function (root, a, b) {
-  if (!a) return Games.menu(root);
-  if (a === "potriv") return Games.match(root, b);
-  return Games.play(root, a, b);
+Games.start = function (root, key, mode) {
+  const set = Sets.ALL[key]; if (!set) return Games.hub(root);
+  if (Games._only) { const only = new Set(Games._only); Games._only = null; const orig = set.items; const sub = { ...set, items: orig.filter(i => only.has(i.id)) }; sub.key = set.key; return mode === "oarba" ? Games.blind(root, sub) : Games.play(root, sub, mode); }
+  if (mode === "invata") return Games.learn(root, set);
+  if (mode === "oarba") return Games.blind(root, set);
+  return Games.play(root, set, mode);
+};
+Games.render = function (root, a, b, c) {
+  if (a === "s" && b && c) return Games.start(root, b, c);
+  if (a === "s" && b) return Games.setPage(root, b);
+  if (a === "p" && b) return Games.match(root, b);
+  return Games.hub(root);
 };

@@ -28,6 +28,9 @@ const Store = {
   addHist(r) { const h = this.hist(); h.unshift(r); this._s("hist", h.slice(0, 30)); },
   best(k) { return this._g("best_" + k, 0); },
   setBest(k, v) { if (v > this.best(k)) this._s("best_" + k, v); },
+  opts() { return Object.assign({ n: 10 }, this._g("opts", {})); },
+  setOpts(o) { this._s("opts", Object.assign(this.opts(), o)); },
+  get(k, d) { return this._g(k, d); }, set(k, v) { this._s(k, v); },
   reset() { Object.keys(localStorage).filter(k => k.startsWith("geo_")).forEach(k => localStorage.removeItem(k)); }
 };
 

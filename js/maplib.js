@@ -1,4 +1,4 @@
-/* Motor de hărți SVG: zoom/pan, straturi, evidențiere, click */
+/* Motor de hărți SVG: zoom/pan, straturi, etichete fără suprapuneri, evidențiere, click */
 const NS = "http://www.w3.org/2000/svg";
 function el(tag, attrs, parent) {
   const e = document.createElementNS(NS, tag);
@@ -8,137 +8,152 @@ function el(tag, attrs, parent) {
 }
 
 class GeoMap {
-  /* spec: {W,H,build(map)} ; opts: {onClick,onHover} */
   constructor(host, W, H, opts = {}) {
     this.host = host; this.W = W; this.H = H; this.opts = opts;
-    this.k = 1; this.tx = 0; this.ty = 0; this.minK = 1; this.maxK = 14;
-    this.items = new Map();      // id -> {paths:[], dots:[], kind}
-    this.scaled = [];            // elemente a căror mărime se ajustează la zoom
-    host.classList.add("mapwrap");
+    this.k = 1; this.tx = 0; this.ty = 0; this.minK = 1; this.maxK = 16;
+    this.items = new Map(); this.scaled = []; this.labels = []; this.pos = {};
+    host.classList.add("mapwrap"); if (opts.static) host.classList.add("static");
     host.innerHTML = "";
     this.svg = el("svg", { viewBox: `0 0 ${W} ${H}`, class: "map", preserveAspectRatio: "xMidYMid meet" }, host);
+    const defs = el("defs", {}, this.svg);
+    defs.innerHTML = `<linearGradient id="seaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7ecf8"/><stop offset="1" stop-color="#b9dcf1"/></linearGradient>
+      <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#fff6e3"/><line x1="0" y1="0" x2="0" y2="6" stroke="#e8a838" stroke-width="2.4"/></pattern>`;
+    el("rect", { x: -W, y: -H, width: W * 3, height: H * 3, fill: "url(#seaG)", class: "seabg" }, this.svg);
     this.vp = el("g", { class: "vp" }, this.svg);
     this.layers = {};
-    this.tip = document.createElement("div"); this.tip.className = "maptip"; host.appendChild(this.tip);
-    const ctl = document.createElement("div"); ctl.className = "mapctl";
-    ctl.innerHTML = `<button data-z="in" aria-label="Mărește">+</button><button data-z="out" aria-label="Micșorează">−</button><button data-z="reset" aria-label="Resetează">⟲</button>`;
-    host.appendChild(ctl);
-    ctl.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (!b) return;
-      if (b.dataset.z === "in") this.zoomAt(this.W / 2, this.H / 2, 1.6);
-      else if (b.dataset.z === "out") this.zoomAt(this.W / 2, this.H / 2, 1 / 1.6);
-      else this.reset(true);
-    });
-    this._bindPanZoom();
+    if (!opts.static) {
+      this.tip = document.createElement("div"); this.tip.className = "maptip"; host.appendChild(this.tip);
+      const ctl = document.createElement("div"); ctl.className = "mapctl";
+      ctl.innerHTML = `<button data-z="in" title="Mărește">+</button><button data-z="out" title="Micșorează">−</button><button data-z="reset" title="Toată harta">⤢</button>`;
+      host.appendChild(ctl);
+      ctl.addEventListener("click", e => {
+        const b = e.target.closest("button"); if (!b) return;
+        if (b.dataset.z === "in") this.zoomAt(this.W / 2, this.H / 2, 1.7, true);
+        else if (b.dataset.z === "out") this.zoomAt(this.W / 2, this.H / 2, 1 / 1.7, true);
+        else this.reset(true);
+      });
+      this._bind();
+    }
   }
-  layer(name, cls) {
-    if (!this.layers[name]) this.layers[name] = el("g", { class: "L-" + name + (cls ? " " + cls : "") }, this.vp);
-    return this.layers[name];
+  layer(name) { if (!this.layers[name]) this.layers[name] = el("g", { class: "L-" + name }, this.vp); return this.layers[name]; }
+  _reg(id, key, node) {
+    let it = this.items.get(id); if (!it) { it = { paths: [], dots: [], labels: [], groups: [] }; this.items.set(id, it); }
+    it[key].push(node);
   }
-  /* --- adăugare elemente --- */
-  addShape(id, d, layer, cls, extra) {
-    const p = el("path", Object.assign({ d, class: "shp " + (cls || ""), "fill-rule": "evenodd", "data-id": id }, extra || {}), this.layer(layer));
-    this._reg(id, "paths", p); return p;
-  }
-  addLine(id, d, layer, cls, width) {
+  /* --- elemente --- */
+  addShape(id, d, layer, cls) { const p = el("path", { d, class: "shp " + (cls || ""), "fill-rule": "evenodd", "data-id": id }, this.layer(layer)); this._reg(id, "paths", p); return p; }
+  addLine(id, d, layer, cls) {
     const g = el("g", { class: "lineg " + (cls || ""), "data-id": id }, this.layer(layer));
+    el("path", { d, class: "halo", fill: "none" }, g);
     const vis = el("path", { d, class: "ln", fill: "none" }, g);
-    const hit = el("path", { d, class: "hit", fill: "none" }, g);
-    this._reg(id, "paths", vis); this._reg(id, "hits", hit); this._reg(id, "groups", g);
-    return g;
+    el("path", { d, class: "hit", fill: "none" }, g);
+    this._reg(id, "paths", vis); this._reg(id, "groups", g); return g;
+  }
+  addSeg(id, x1, y1, x2, y2, layer, cls) {
+    const d = `M${x1},${y1}L${x2},${y2}`;
+    const g = this.addLine(id, d, layer, "seg " + (cls || "")); this.pos[id] = [(x1 + x2) / 2, (y1 + y2) / 2]; return g;
   }
   addDot(id, x, y, r, layer, cls, hitR) {
     const g = el("g", { class: "dotg " + (cls || ""), "data-id": id, transform: `translate(${x},${y})` }, this.layer(layer));
-    const hit = el("circle", { r: hitR || r * 2.6, class: "hit", fill: "transparent" }, g);
+    const hit = el("circle", { r: hitR || r * 2.6, class: "hit" }, g);
     const c = el("circle", { r, class: "dt" }, g);
-    g._base = r; g._hitBase = hitR || r * 2.6; g._c = c; g._h = hit;
-    this.scaled.push(g);
-    this._reg(id, "dots", g);
+    g._base = r; g._hitBase = hitR || r * 2.6; g._c = c; g._h = hit; g._x = x; g._y = y;
+    this.scaled.push(g); this._reg(id, "dots", g); this.pos[id] = this.pos[id] || [x, y];
     return g;
   }
-  addLabel(id, text, x, y, size, layer, cls) {
-    const t = el("text", { x, y, class: "lbl " + (cls || ""), "data-for": id, "text-anchor": "middle", "dominant-baseline": "central" }, this.layer(layer));
-    t.textContent = text; t._size = size; t.style.fontSize = size + "px";
-    this.scaled.push(t); this._reg(id, "labels", t); return t;
+  /* etichetă cu prioritate; se ascunde dacă se suprapune */
+  addLabel(id, text, x, y, size, prio = 0, cls = "") {
+    const t = el("text", { x, y, class: "lbl " + cls, "data-for": id, "text-anchor": "middle", "dominant-baseline": "central" }, this.layer("labels"));
+    t.textContent = text; const L = { t, id, text, x, y, size, prio, on: true }; this.labels.push(L); this._reg(id, "labels", t);
+    return L;
   }
-  _reg(id, key, node) {
-    let it = this.items.get(id); if (!it) { it = { paths: [], dots: [], labels: [], hits: [], groups: [] }; this.items.set(id, it); }
-    it[key].push(node);
+  clearLabels() { this.labels.forEach(l => l.t.remove()); this.labels = []; this.items.forEach(it => it.labels = []); }
+  relayout() {
+    const s = Math.pow(this.k, -0.85); const placed = [];
+    const sorted = this.labels.slice().sort((a, b) => b.prio - a.prio);
+    for (const L of sorted) {
+      const fs = L.size * s; L.t.style.fontSize = fs + "px";
+      if (L.force) { L.t.style.display = ""; continue; }
+      const w = L.text.length * fs * 0.56 + 4 * s, h = fs * 1.15;
+      const b = [L.x - w / 2, L.y - h / 2, L.x + w / 2, L.y + h / 2];
+      const hit = placed.some(p => !(b[2] < p[0] || b[0] > p[2] || b[3] < p[1] || b[1] > p[3]));
+      L.t.style.display = hit || this.labelsOff ? "none" : ""; if (!hit) placed.push(b);
+    }
   }
   /* --- stări --- */
   fill(id, color) { const it = this.items.get(id); if (it) it.paths.forEach(p => p.style.fill = color || ""); }
   fillAll(fn) { for (const [id, it] of this.items) { const c = fn(id); if (c !== undefined) it.paths.forEach(p => { if (p.classList.contains("shp")) p.style.fill = c; }); } }
-  cls(id, name, on = true) {
-    const it = this.items.get(id); if (!it) return;
-    [...it.paths, ...it.dots, ...it.labels, ...it.groups].forEach(n => n.classList.toggle(name, on));
-  }
-  clearCls(name) { this.vp.querySelectorAll("." + name).forEach(n => n.classList.remove(name)); }
+  cls(id, name, on = true) { const it = this.items.get(id); if (!it) return; [...it.paths, ...it.dots, ...it.labels, ...it.groups].forEach(n => n.classList.toggle(name, on)); }
+  clearCls(...names) { names.forEach(name => this.vp.querySelectorAll("." + name).forEach(n => n.classList.remove(name))); }
   show(layer, on) { if (this.layers[layer]) this.layers[layer].style.display = on ? "" : "none"; }
+  center(id) {
+    if (this.pos[id]) return this.pos[id];
+    const it = this.items.get(id); if (!it) return null;
+    const n = it.groups[0] || it.paths[0] || it.dots[0]; if (!n) return null;
+    if (it.groups[0]) { const p = it.groups[0].querySelector(".ln"); try { const L = p.getTotalLength(); const q = p.getPointAtLength(L / 2); return (this.pos[id] = [q.x, q.y]); } catch (e) { } }
+    const b = n.getBBox(); return [b.x + b.width / 2, b.y + b.height / 2];
+  }
+  bbox(id) {
+    const it = this.items.get(id); if (!it) return null; let b = null;
+    [...it.paths, ...it.dots].forEach(n => { let bb; try { bb = n.getBBox(); } catch (e) { return; } let x = bb.x, y = bb.y; if (n._x !== undefined) { x += n._x; y += n._y; } const r = { x0: x, y0: y, x1: x + bb.width, y1: y + bb.height }; b = b ? { x0: Math.min(b.x0, r.x0), y0: Math.min(b.y0, r.y0), x1: Math.max(b.x1, r.x1), y1: Math.max(b.y1, r.y1) } : r; });
+    return b;
+  }
   /* --- transformare --- */
   _apply() {
     this.vp.setAttribute("transform", `translate(${this.tx},${this.ty}) scale(${this.k})`);
-    this.svg.style.setProperty("--k", this.k);
-    const s = Math.pow(this.k, -0.82);
-    for (const n of this.scaled) {
-      if (n.tagName === "text") n.style.fontSize = (n._size * s) + "px";
-      else { n._c.setAttribute("r", n._base * s); n._h.setAttribute("r", n._hitBase * s); }
-    }
+    const s = Math.pow(this.k, -0.85);
+    for (const n of this.scaled) { n._c.setAttribute("r", n._base * s); n._h.setAttribute("r", n._hitBase * s); }
+    clearTimeout(this._rl); if (this.labels.length) { this.labels.forEach(L => L.t.style.fontSize = (L.size * s) + "px"); this._rl = setTimeout(() => this.relayout(), 90); }
+    if (this.layers.fx) this.layers.fx.querySelectorAll(".pulse").forEach(g => g.querySelectorAll("circle").forEach(c => c.setAttribute("r", 9 * s)));
   }
-  _clamp() {
-    const k = this.k, W = this.W, H = this.H;
-    this.tx = Math.min(0, Math.max(W - W * k, this.tx));
-    this.ty = Math.min(0, Math.max(H - H * k, this.ty));
+  _clamp() { const k = this.k; this.tx = Math.min(0, Math.max(this.W - this.W * k, this.tx)); this.ty = Math.min(0, Math.max(this.H - this.H * k, this.ty)); }
+  zoomAt(x, y, f, anim) {
+    const nk = Math.min(this.maxK, Math.max(this.minK, this.k * f)); const ff = nk / this.k;
+    const tx = x - (x - this.tx) * ff, ty = y - (y - this.ty) * ff;
+    if (anim) this._tween(nk, tx, ty); else { this.k = nk; this.tx = tx; this.ty = ty; this._clamp(); this._apply(); }
   }
-  zoomAt(x, y, f, animate) {
-    const nk = Math.min(this.maxK, Math.max(this.minK, this.k * f)); f = nk / this.k;
-    this.tx = x - (x - this.tx) * f; this.ty = y - (y - this.ty) * f; this.k = nk; this._clamp(); this._apply();
-  }
-  reset(anim) {
-    if (anim) { this._tween(1, 0, 0); } else { this.k = 1; this.tx = 0; this.ty = 0; this._apply(); }
-  }
-  _tween(k, tx, ty) {
-    const s = { k: this.k, tx: this.tx, ty: this.ty }; const t0 = performance.now(); const D = 420;
+  reset(anim) { if (anim) this._tween(1, 0, 0); else { this.k = 1; this.tx = 0; this.ty = 0; this._apply(); } }
+  _tween(k, tx, ty, D = 450) {
+    const s = { k: this.k, tx: this.tx, ty: this.ty }; const t0 = performance.now();
+    const fin = { k, tx, ty }; const tmp = { k: this.k, tx: this.tx, ty: this.ty }; this.k = k; this.tx = tx; this.ty = ty; this._clamp(); fin.tx = this.tx; fin.ty = this.ty; Object.assign(this, tmp);
     const ease = t => 1 - Math.pow(1 - t, 3);
-    const step = now => {
-      const t = Math.min(1, (now - t0) / D), e = ease(t);
-      this.k = s.k + (k - s.k) * e; this.tx = s.tx + (tx - s.tx) * e; this.ty = s.ty + (ty - s.ty) * e;
-      this._clamp(); this._apply(); if (t < 1) this._raf = requestAnimationFrame(step);
-    };
+    const step = now => { const t = Math.min(1, (now - t0) / D), e = ease(t); this.k = s.k + (fin.k - s.k) * e; this.tx = s.tx + (fin.tx - s.tx) * e; this.ty = s.ty + (fin.ty - s.ty) * e; this._apply(); if (t < 1) this._raf = requestAnimationFrame(step); };
     cancelAnimationFrame(this._raf); this._raf = requestAnimationFrame(step);
   }
-  focusBox(x, y, w, h, pad = 1.6) {
-    const k = Math.min(this.maxK, Math.max(1, Math.min(this.W / (w * pad), this.H / (h * pad))));
-    this._tween(k, this.W / 2 - x * k, this.H / 2 - y * k);
+  focusBox(x, y, w, h, instant) {
+    const k = Math.min(this.maxK, Math.max(1, Math.min(this.W / w, this.H / h)));
+    const tx = this.W / 2 - x * k, ty = this.H / 2 - y * k;
+    if (instant) { this.k = k; this.tx = tx; this.ty = ty; this._clamp(); this._apply(); } else this._tween(k, tx, ty);
   }
-  focusId(id, minBox = 90) {
-    const it = this.items.get(id); if (!it) return;
-    let b = null;
-    const nodes = it.paths.length ? it.paths : it.dots;
-    nodes.forEach(n => { const bb = n.getBBox ? n.getBBox() : null; if (!bb) return; const gt = n.getAttribute && n.getAttribute("transform");
-      let x = bb.x, y = bb.y; if (gt && /translate/.test(gt)) { const m = gt.match(/translate\(([-\d.]+),([-\d.]+)\)/); x += +m[1]; y += +m[2]; }
-      if (!b) b = { x0: x, y0: y, x1: x + bb.width, y1: y + bb.height }; else { b.x0 = Math.min(b.x0, x); b.y0 = Math.min(b.y0, y); b.x1 = Math.max(b.x1, x + bb.width); b.y1 = Math.max(b.y1, y + bb.height); } });
-    if (!b) return;
-    const w = Math.max(minBox, b.x1 - b.x0), h = Math.max(minBox * this.H / this.W, b.y1 - b.y0);
-    this.focusBox((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, w, h, 2.2);
+  focusId(id, minW = 160, instant) {
+    const b = this.bbox(id); if (!b) return;
+    const w = Math.max(minW, (b.x1 - b.x0) * 1.8), h = Math.max(minW * this.H / this.W, (b.y1 - b.y0) * 1.8);
+    this.focusBox((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, w, h, instant);
+  }
+  focusMany(ids, instant) {
+    let b = null; ids.forEach(id => { const r = this.bbox(id); if (!r) return; b = b ? { x0: Math.min(b.x0, r.x0), y0: Math.min(b.y0, r.y0), x1: Math.max(b.x1, r.x1), y1: Math.max(b.y1, r.y1) } : r; });
+    if (b) this.focusBox((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, Math.max(160, (b.x1 - b.x0) * 1.3), Math.max(110, (b.y1 - b.y0) * 1.3), instant);
   }
   pulse(x, y, color) {
-    const g = el("g", { transform: `translate(${x},${y})`, class: "pulse", style: "pointer-events:none" }, this.layer("fx"));
-    const s = Math.pow(this.k, -0.82);
-    for (let i = 0; i < 2; i++) el("circle", { r: 8 * s, class: "pr", style: `animation-delay:${i * .5}s;` + (color ? `stroke:${color}` : "") }, g);
+    const g = el("g", { transform: `translate(${x},${y})`, class: "pulse" }, this.layer("fx")); const s = Math.pow(this.k, -0.85);
+    for (let i = 0; i < 3; i++) el("circle", { r: 9 * s, class: "pr", style: `animation-delay:${i * .45}s;` + (color ? `stroke:${color}` : "") }, g);
     return g;
   }
-  clearFx() { if (this.layers.fx) this.layers.fx.innerHTML = ""; }
-  /* --- coordonate client -> hartă --- */
-  toMap(cx, cy) {
-    const pt = this.svg.createSVGPoint(); pt.x = cx; pt.y = cy;
-    const m = this.vp.getScreenCTM().inverse(); const p = pt.matrixTransform(m); return [p.x, p.y];
+  badge(x, y, text, cls = "") {
+    const g = el("g", { class: "badge " + cls, transform: `translate(${x},${y})` }, this.layer("fx"));
+    const c = el("circle", { r: 11, class: "bd" }, g); const t = el("text", { class: "bt", "text-anchor": "middle", "dominant-baseline": "central" }, g); t.textContent = text;
+    g._base = 11; g._hitBase = 11; g._c = c; g._h = c; this.scaled.push(g); this._apply();
+    const upd = () => { const s = Math.pow(this.k, -0.85); t.style.fontSize = (12 * s) + "px"; }; upd(); g._upd = upd; return g;
   }
+  clearFx() { if (this.layers.fx) { this.scaled = this.scaled.filter(n => !n.closest || !n.closest(".L-fx")); this.layers.fx.innerHTML = ""; } }
+  toMap(cx, cy) { const pt = this.svg.createSVGPoint(); pt.x = cx; pt.y = cy; const p = pt.matrixTransform(this.vp.getScreenCTM().inverse()); return [p.x, p.y]; }
   /* --- interacțiune --- */
-  _bindPanZoom() {
-    const svg = this.svg; const ptrs = new Map(); let moved = 0, startDist = 0, startK = 1, down = null;
+  _bind() {
+    const svg = this.svg; const ptrs = new Map(); let moved = 0, startDist = 0, startK = 1, down = false;
     const toView = (cx, cy) => { const r = svg.getBoundingClientRect(); const sc = Math.min(r.width / this.W, r.height / this.H); const ox = (r.width - this.W * sc) / 2, oy = (r.height - this.H * sc) / 2; return [(cx - r.left - ox) / sc, (cy - r.top - oy) / sc]; };
-    svg.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = toView(e.clientX, e.clientY); this.zoomAt(x, y, e.deltaY < 0 ? 1.25 : 0.8); }, { passive: false });
-    svg.addEventListener("pointerdown", e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; down = { t: e.target, x: e.clientX, y: e.clientY }; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; startDist = Math.hypot(a[0] - b[0], a[1] - b[1]); startK = this.k; } });
+    svg.addEventListener("wheel", e => { e.preventDefault(); const [x, y] = toView(e.clientX, e.clientY); this.zoomAt(x, y, Math.exp(-e.deltaY * 0.0022)); }, { passive: false });
+    svg.addEventListener("dblclick", e => { const [x, y] = toView(e.clientX, e.clientY); this.zoomAt(x, y, 2, true); });
+    svg.addEventListener("pointerdown", e => { ptrs.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; down = true; if (ptrs.size === 2) { const [a, b] = [...ptrs.values()]; startDist = Math.hypot(a[0] - b[0], a[1] - b[1]); startK = this.k; } });
     svg.addEventListener("pointermove", e => {
       const prev = ptrs.get(e.pointerId);
       if (!prev) { this._hover(e); return; }
@@ -152,76 +167,97 @@ class GeoMap {
       }
     });
     const up = e => {
-      const wasOne = ptrs.size === 1; ptrs.delete(e.pointerId); svg.classList.remove("dragging");
-      if (wasOne && moved <= 6 && down) {
-        const t = document.elementFromPoint(e.clientX, e.clientY);
-        const n = t && t.closest && t.closest("[data-id]");
+      const one = ptrs.size === 1; ptrs.delete(e.pointerId); svg.classList.remove("dragging");
+      if (one && moved <= 6 && down) {
+        const t = document.elementFromPoint(e.clientX, e.clientY); const n = t && t.closest && t.closest("[data-id]");
         const id = n ? n.getAttribute("data-id") : null;
         if (this.opts.onClick) this.opts.onClick(id, n, e, this.toMap(e.clientX, e.clientY));
       }
+      if (!ptrs.size) down = false;
     };
-    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", e => { ptrs.delete(e.pointerId); });
+    svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", e => ptrs.delete(e.pointerId));
     svg.addEventListener("pointerleave", () => this._hideTip());
   }
   _hover(e) {
-    if (!this.opts.tip) return;
     const t = e.target.closest && e.target.closest("[data-id]"); const id = t ? t.getAttribute("data-id") : null;
-    if (id !== this._hid) { this._hid = id; this.clearCls("hov"); if (id) this.cls(id, "hov"); }
-    const txt = id ? this.opts.tip(id) : null;
-    if (!txt) { this._hideTip(); return; }
+    if (id !== this._hid) { if (this._hid) this.cls(this._hid, "hov", false); this._hid = id; if (id && (!this.opts.hoverable || this.opts.hoverable(id))) this.cls(id, "hov"); }
+    const txt = id && this.opts.tip ? this.opts.tip(id) : null;
+    if (!txt) { this.tip.style.display = "none"; return; }
     const r = this.host.getBoundingClientRect();
-    this.tip.textContent = txt; this.tip.style.display = "block";
-    this.tip.style.left = Math.min(r.width - 8, Math.max(8, e.clientX - r.left + 14)) + "px"; this.tip.style.top = (e.clientY - r.top + 16) + "px";
+    this.tip.innerHTML = txt; this.tip.style.display = "block";
+    const x = e.clientX - r.left + 14, y = e.clientY - r.top + 16;
+    this.tip.style.left = Math.min(r.width - this.tip.offsetWidth - 6, x) + "px"; this.tip.style.top = Math.min(r.height - 30, y) + "px";
   }
-  _hideTip() { this.tip.style.display = "none"; if (this._hid) { this.clearCls("hov"); this._hid = null; } }
+  _hideTip() { if (this.tip) this.tip.style.display = "none"; if (this._hid) { this.cls(this._hid, "hov", false); this._hid = null; } }
 }
 
-/* ---------- Constructori de hărți ---------- */
+/* ---------- Constructori ---------- */
 function buildEuropeMap(host, opts = {}) {
-  const M = window.MAP_EU;
-  const m = new GeoMap(host, M.W, M.H, opts);
+  const M = window.MAP_EU; const m = new GeoMap(host, M.W, M.H, opts);
+  m.host.classList.add("m-eu");
   M.context.forEach(d => m.addShape("ctx", d, "ctx", "ctx"));
-  M.units.forEach(u => m.addShape(u.id, u.d, "units", "country"));
-  M.territories.forEach(u => m.addShape(u.id, u.d, "terr", "terr"));
+  M.units.forEach(u => { m.addShape(u.id, u.d, "units", "country"); m.pos[u.id] = [u.cx, u.cy]; });
+  M.territories.forEach(u => { m.addShape(u.id, u.d, "terr", "terr"); m.pos[u.id] = [u.cx, u.cy]; });
   if (M.overlays.Crimea) m.addShape("Crimea", M.overlays.Crimea, "ovl", "ovl");
   if (M.overlays.Kaliningrad) m.addShape("Kaliningrad", M.overlays.Kaliningrad, "ovl", "ovl");
-  m.addDot("athos", M.overlays.athos[0], M.overlays.athos[1], 4.6, "ovl", "mk", 11);
-  // unități mici: marker mare, vizibil, clicabil
-  M.micro.forEach(mc => { m.addDot(mc.id, mc.x, mc.y, 4.8, "micro", "micro", 11); });
-  M.caps.forEach(c => { m.addDot("cap:" + c.id, c.x, c.y, 3.4, "caps", "cap", 9); });
-  // inset arctic
-  const I = M.inset, ix = 6, iy = M.H - I.h - 6;
+  m.addDot("athos", M.overlays.athos[0], M.overlays.athos[1], 4.4, "ovl", "mk", 11);
+  M.micro.forEach(mc => m.addDot(mc.id, mc.x, mc.y, 4.6, "micro", "micro", 12));
+  M.caps.forEach(c => m.addDot("cap:" + c.id, c.x, c.y, 3.4, "caps", "cap", 10));
+  const I = M.inset, ix = 8, iy = M.H - I.h - 8;
   const g = el("g", { transform: `translate(${ix},${iy})`, class: "inset" }, m.layer("inset"));
-  el("rect", { width: I.w, height: I.h, rx: 6, class: "insetbg" }, g);
+  el("rect", { width: I.w, height: I.h, rx: 8, class: "insetbg" }, g);
   I.context.forEach(d => el("path", { d, class: "shp ctx", "fill-rule": "evenodd" }, g));
-  I.territories.forEach(t => { const p = el("path", { d: t.d, class: "shp terr", "data-id": t.id, "fill-rule": "evenodd" }, g); m._reg(t.id, "paths", p); });
-  const lab = el("text", { x: 10, y: I.h - 10, class: "insetlbl" }, g); lab.textContent = "Arctica: Groenlanda, Svalbard, Jan Mayen";
-  m.insetRect = { x: ix, y: iy, w: I.w, h: I.h };
-  m.labelsOf = (ids, fn, size = 15) => ids.forEach(id => { const u = M.units.find(x => x.id === id) || M.territories.find(x => x.id === id); if (u) m.addLabel(id, fn(id), u.cx, u.cy, size, "labels", "cl"); });
+  I.territories.forEach(t => { const p = el("path", { d: t.d, class: "shp terr", "data-id": t.id, "fill-rule": "evenodd" }, g); m._reg(t.id, "paths", p); m.pos[t.id] = [t.cx + ix, t.cy + iy]; });
+  el("text", { x: 10, y: 16, class: "insetlbl" }, g).textContent = "Arctica (decupaj)";
   m.data = M;
+  m.countryLabels = (fn = id => GEO.CMAP[id].short || GEO.CMAP[id].n) => {
+    M.units.forEach(u => { if (!GEO.CMAP[u.id]) return; const big = u.area > 600; m.addLabel(u.id, fn(u.id), u.cx, u.cy, big ? 13 : 11, u.area, "cl"); });
+    m.relayout();
+  };
+  m.capLabels = () => { M.caps.forEach(c => { const C = GEO.CMAP[c.id]; m.addLabel("cap:" + c.id, C.cap, c.x, c.y - 9, 9.5, 0.5, "capl"); }); m.relayout(); };
   return m;
 }
 function buildRomaniaMap(host, opts = {}) {
-  const M = window.MAP_RO;
-  const m = new GeoMap(host, M.W, M.H, opts);
+  const M = window.MAP_RO; const m = new GeoMap(host, M.W, M.H, opts);
+  m.host.classList.add("m-ro");
   M.context.forEach(d => m.addShape("ctx", d, "ctx", "ctx"));
-  M.counties.forEach(c => m.addShape(c.id, c.d, "units", "county"));
-  M.rivers.forEach(r => m.addLine("r:" + r.id, r.d, "rivers", "river"));
-  M.caps.forEach(c => m.addDot("seat:" + c.id, c.x, c.y, 3, "caps", "cap", 8));
-  m.labelCounties = (fn, size = 18) => M.counties.forEach(c => m.addLabel(c.id, fn(c.id), c.cx, c.cy, size, "labels", "cl"));
+  M.counties.forEach(c => { m.addShape(c.id, c.d, "units", "county"); m.pos[c.id] = [c.cx, c.cy]; });
+  M.rivers.forEach(r => m.addLine("r:" + r.id, r.d, "rivers", "river" + (r.id === "Dunăre" ? " dunare" : "")));
+  M.caps.forEach(c => m.addDot("seat:" + c.id, c.x, c.y, 4.4, "caps", "cap", 12));
+  /* vecini și Marea Neagră */
+  [["Ucraina", 560, 40], ["Rep. Moldova", 870, 250], ["Ungaria", 95, 210], ["Serbia", 120, 560], ["Bulgaria", 600, 690], ["Marea Neagră", 915, 610]].forEach(([n, x, y]) => { const t = el("text", { x, y, class: "geo-lbl" + (n === "Marea Neagră" ? " sea" : "") }, m.layer("geo")); t.textContent = n; });
+  m.countyLabels = (fn, size = 13) => { M.counties.forEach(c => m.addLabel(c.id, fn(c.id), c.cx, c.cy, c.id === "B" || c.id === "IF" ? 9 : size, 10, "cl")); m.relayout(); };
+  m.seatLabels = () => { M.caps.forEach(c => { const k = GEO.KMAP[c.id]; m.addLabel("seat:" + c.id, k.seat, c.x, c.y - 11, 10.5, 5, "capl"); }); m.relayout(); };
   m.data = M;
   return m;
 }
-function buildWaterMap(host, opts = {}) {
-  const E = window.MAP_EU, Wt = window.MAP_WATER;
-  const m = new GeoMap(host, E.W, E.H, opts);
-  E.context.forEach(d => m.addShape("ctx", d, "ctx", "ctx"));
-  E.units.forEach(u => m.addShape("land:" + u.id, u.d, "land", "land"));
-  E.territories.forEach(u => m.addShape("land:" + u.id, u.d, "land", "land"));
-  Wt.lakes.forEach(l => m.addShape("l:" + l.id, l.d, "lakes", "lake"));
-  Wt.rivers.forEach(r => m.addLine("rv:" + r.id, r.d, "rivers", "river eur"));
-  const pts = {};
-  for (const cat in Wt.points) Wt.points[cat].forEach(p => { if (p.off) return; pts[cat + ":" + p.n] = p; m.addDot("pt:" + cat + ":" + p.n, p.x, p.y, 6, "pts", "pt " + cat, 16); });
-  m.points = pts; m.data = Wt;
+/* harta fizică: oceane, mări, uscat, lacuri, fluvii, peninsule, insule, strâmtori */
+function buildPhysMap(host, opts = {}) {
+  const P = window.MAP_WATER; const E = window.MAP_EU; const m = new GeoMap(host, P.W, P.H, opts);
+  m.host.classList.add("m-phys");
+  P.oceans.forEach(o => { m.addShape(o.id, o.d, "oceans", "ocean"); if (o.x != null) m.pos[o.id] = [o.x, o.y]; });
+  const SEAC = ["#7fb6e3", "#6fc3c4", "#93a7e6", "#79c0a4", "#a3c8ef", "#5fa3d6", "#8fd0e0", "#b0b9ec"];
+  P.seas.forEach((s, i) => { const p = m.addShape(s.id, s.d, "seas", "sea" + (s.gulf ? " gulf" : "")); p.style.setProperty("--sf", SEAC[i % SEAC.length]); m.pos[s.id] = [s.x, s.y]; });
+  P.land.forEach(d => m.addShape("land", d, "land", "landp"));
+  E.units.forEach(u => el("path", { d: u.d, class: "border", "fill-rule": "evenodd" }, m.layer("borders")));
+  P.lakes.forEach(l => { m.addShape("l:" + l.id, l.d, "lakes", "lake"); m.pos["l:" + l.id] = [l.cx, l.cy]; });
+  P.pens.forEach(p => { m.addShape(p.id, p.d, "pens", "pen"); m.pos[p.id] = [p.x, p.y]; });
+  P.isls.forEach(p => { m.addShape(p.id, p.d, "isls", "isl"); m.pos[p.id] = [p.x, p.y]; });
+  P.rivers.forEach(r => m.addLine("rv:" + r.id, r.d, "rivers", "river eur"));
+  P.straits.forEach(s => m.addSeg(s.id, s.x1, s.y1, s.x2, s.y2, "straits", "strait"));
+  m.data = P;
+  m.physLabels = (cats) => {
+    const add = (id, n, x, y, size, prio, cls) => m.addLabel(id, n, x, y, size, prio, cls);
+    if (cats.includes("seas")) { P.seas.forEach(s => add(s.id, s.n, s.x, s.y, s.area > 0.02 ? 13 : 10.5, 100 + s.area * 1000, "seal")); P.oceans.forEach(o => o.x != null && add(o.id, o.n, o.x, o.y, 15, 200, "seal oc")); }
+    if (cats.includes("pens")) P.pens.forEach(p => add(p.id, p.n.replace("Peninsula ", "P. "), p.x, p.y, 11, 60, "penl"));
+    if (cats.includes("isls")) P.isls.forEach(p => add(p.id, p.n, p.x, p.y - 10, 10, 40, "isll"));
+    if (cats.includes("straits")) P.straits.forEach(s => add(s.id, s.n.replace("Strâmtoarea ", "Str. "), s.x, s.y - 12, 10, 50, "strl"));
+    if (cats.includes("lakes")) P.lakes.forEach(l => { const L = GEO.LAKES.find(x => x.id === l.id); if (L) add("l:" + l.id, L.n, l.cx, l.cy - 10, 10, 30, "lakel"); });
+    if (cats.includes("rivers")) P.rivers.forEach(r => { const R = GEO.ERMAP[r.id]; if (!R) return; const c = m.center("rv:" + r.id); if (c) add("rv:" + r.id, R.n, c[0], c[1] - 9, 10.5, 45, "rivl"); });
+    m.relayout();
+  };
+  /* ce straturi sunt „active” (clicabile, vizibile) */
+  m.mode = (list) => { ["seas", "oceans", "pens", "isls", "straits", "lakes", "rivers"].forEach(c => m.host.classList.toggle("on-" + c, list.includes(c))); };
   return m;
 }
+function buildMap(type, host, opts) { return type === "eu" ? buildEuropeMap(host, opts) : type === "ro" ? buildRomaniaMap(host, opts) : buildPhysMap(host, opts); }

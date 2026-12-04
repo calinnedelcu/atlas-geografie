@@ -414,5 +414,39 @@ GEO.HAND = [
  {c:"ins",q:"Ce peninsulă se află în Marea Neagră, la nord?",a:["Crimeea","Kola","Chalkidiki","Istria"],e:"Peninsula Crimeea."}
 ];
 
+/* ---------- steaguri (emoji) și nume scurte ---------- */
+GEO.ISO2={ALB:"AL",AND:"AD",AUT:"AT",BLR:"BY",BEL:"BE",BIH:"BA",BGR:"BG",HRV:"HR",CYP:"CY",CZE:"CZ",DNK:"DK",EST:"EE",FIN:"FI",FRA:"FR",DEU:"DE",GRC:"GR",HUN:"HU",ISL:"IS",IRL:"IE",ITA:"IT",KOS:"XK",LVA:"LV",LIE:"LI",LTU:"LT",LUX:"LU",MKD:"MK",MLT:"MT",GBR:"GB",MDA:"MD",MCO:"MC",MNE:"ME",NOR:"NO",NLD:"NL",POL:"PL",PRT:"PT",ROU:"RO",RUS:"RU",SMR:"SM",SRB:"RS",SVK:"SK",SVN:"SI",ESP:"ES",SWE:"SE",CHE:"CH",UKR:"UA",VAT:"VA"};
+GEO.flag=id=>{const c=GEO.ISO2[id];return c?String.fromCodePoint(...[...c].map(ch=>127397+ch.charCodeAt(0))):"";};
+GEO.COUNTRIES.forEach(c=>{c.short={"Federația Rusă":"Rusia","Republica Moldova":"Moldova","Bosnia și Herțegovina":"Bosnia-Herț.","Macedonia de Nord":"Mac. de Nord","Vatican (Sfântul Scaun)":"Vatican","Regatul Unit":"Regatul Unit"}[c.n]||c.n;});
+
+/* ---------- trucuri de memorare și explicații ---------- */
+GEO.TIPS={
+ eu:[
+  {t:"Țările baltice, de sus în jos",d:"<b>E</b>stonia – <b>L</b>etonia – <b>L</b>ituania (ordine alfabetică!). Capitalele, tot de sus în jos: <b>T</b>allinn – <b>R</b>iga – <b>V</b>ilnius."},
+  {t:"Benelux",d:"<b>Be</b>lgia + <b>Ne</b>derland (Olanda) + <b>Lux</b>emburg. Toate trei sunt monarhii."},
+  {t:"Cele 12 monarhii",d:"3 scandinave (Norvegia, Suedia, Danemarca) + 3 Benelux (Belgia, Olanda, Luxemburg) + Spania + Regatul Unit + 4 state mici (Andorra, Liechtenstein, Monaco, Vatican). Restul sunt republici."},
+  {t:"Iugoslavia s-a rupt în 7 state",d:"Slovenia, Croația, Bosnia-Herțegovina, Serbia, Muntenegru, Macedonia de Nord și Kosovo. (Cehoslovacia: doar 2 – Cehia și Slovacia, 1993.)"},
+  {t:"Capitale care se încurcă",d:"<b>Bratislava</b> = Slovacia, <b>Ljubljana</b> = Slovenia. <b>Berna</b> (nu Zürich, nu Geneva) = Elveția. <b>Valletta</b> = Malta, <b>Vaduz</b> = Liechtenstein, <b>Podgorica</b> = Muntenegru, <b>Skopje</b> = Macedonia de Nord, <b>Priștina</b> = Kosovo."},
+  {t:"Enclavă vs. exclavă",d:"<b>Enclavă</b> = un stat întreg înconjurat de alt stat (Vatican, San Marino în Italia). <b>Exclavă</b> = o bucată dintr-un stat, ruptă de el (Kaliningrad, al Rusiei)."}
+ ],
+ ro:[
+  {t:"Reședințele care au același nume cu județul",d:"Pe acestea le știi deja; învață-le doar pe celelalte (vezi graficul de mai jos)."},
+  {t:"Cele 8 regiuni de dezvoltare",d:"6 după punctele cardinale (Nord-Est, Sud-Est, Sud-Muntenia, Sud-Vest Oltenia, Vest, Nord-Vest) + <b>Centru</b> + <b>București-Ilfov</b>."},
+  {t:"Județele de pe Dunăre (de la vest la est)",d:"Caraș-Severin, Mehedinți, Dolj, Olt, Teleorman, Giurgiu, Călărași, Ialomița, Constanța, Brăila, Galați, Tulcea."},
+  {t:"Vecinii României",d:"5 state: Ucraina (de două ori: în nord și la Delta Dunării), Republica Moldova (pe Prut), Bulgaria (pe Dunăre), Serbia, Ungaria. Plus Marea Neagră."}
+ ],
+ ape:[
+  {t:"Unde se varsă râurile României",d:"<b>Vest</b> → spre Tisa (Someș, Crișuri, Mureș). <b>Sud</b> → direct în Dunăre (Jiu, Olt, Argeș, Ialomița). <b>Est</b> → în Siret (Bistrița, Trotuș, Buzău, Bârlad), iar Siretul și Prutul în Dunăre."},
+  {t:"Perechi râu → râu",d:"Dâmbovița → Argeș · Prahova → Ialomița · Barcău → Crișul Repede · Bega → Timiș."},
+  {t:"Dunărea în 3 numere",d:"<b>1021</b> km (superior, până la Bratislava) · <b>764</b> km (mijlociu, până la Baziaș) · <b>1075</b> km (inferior, până la mare)."},
+  {t:"Cele 6 tipuri de lacuri",d:"Glaciare · Tectonice · Vulcanice · Carstice · De baraj natural · Litorale. Câte un exemplu din România: Bâlea · — · Sfânta Ana · Ighiel · Lacul Roșu · Razim–Sinoe."}
+ ],
+ fizic:[
+  {t:"Mediterana, de la vest la est",d:"Alboran → Balearică → Ligurică → Tireniană → Ionică → Adriatică → Egee (cu Marea Cretei la sud)."},
+  {t:"Drumul de la Marea Neagră la Mediterană",d:"Marea Neagră → <b>Bosfor</b> → Marea Marmara → <b>Dardanele</b> → Marea Egee."},
+  {t:"Peninsulele mari, din nord spre sud",d:"Kola, Scandinavică, Iutlanda (nord) · Bretania (vest) · Iberică, Italică, Balcanică (sud) · Crimeea (Marea Neagră)."},
+  {t:"Insulele mediteraneene și stăpânii lor",d:"Sicilia, Sardinia → Italia · Corsica → Franța · Creta, Rodos, Corfu → Grecia · Mallorca, Menorca, Ibiza → Spania · Malta și Cipru → state."}
+ ]
+};
 /* ---------- Teorie scurtă: lecții ---------- */
 GEO.LESSONS = {};
