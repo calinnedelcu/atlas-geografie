@@ -532,3 +532,11 @@ a.mopt:hover{background:var(--blueL);color:var(--blue2)}
 .nvrow > span{font-size:14px;font-weight:600;color:var(--ink2)}
 .nvseg{flex-wrap:nowrap} .nvseg button{min-height:30px;min-width:30px;padding:0 8px;font-size:14px}
 @media(max-width:760px){.nvseg button{min-width:29px;padding:0 6px}}
+/* alegere rapidă (ex. reședințe cu alt nume decât județul) */
+.presets{display:flex;flex-direction:column;gap:8px}
+.btn.pre{justify-content:space-between;text-align:left;height:auto;min-height:40px;padding:6px 12px;line-height:1.2;gap:10px;width:100%}
+.btn.pre em{font:700 14px/1 var(--disp);font-style:normal;background:var(--panel2);border-radius:5px;padding:3px 7px;flex:none}
+.btn.pre.on{border-color:var(--blue);background:var(--blueL);color:var(--deep)} .btn.pre.on em{background:#fff}
+.presetrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip.pchip small{font:700 13px var(--disp);color:var(--ink3)} .chip.pchip .ico{width:15px;height:15px}
+.chip.pchip.on{background:var(--blueL);border-color:#9cc0e2;color:var(--deep)}

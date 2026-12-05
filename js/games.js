@@ -33,12 +33,14 @@ Games.setPage = function (root, key) {
   root.innerHTML = `<div class="page"><a class="back" href="#/jocuri">${icon("back")}Toate jocurile</a>
   <div class="setcard"><div class="setprev" id="prev"></div><div class="setinfo"><span class="pill">${Sets.GROUPS.find(g => g[0] === set.grp)[1]}</span><h1 style="margin:.3em 0 .2em">${set.label}</h1><p class="muted">${tot} elemente. Dacă e prima dată, începe cu „Învață”.</p>
     <div class="optrow"><span class="small muted">Ce intră în joc</span><div class="pickrow"><b>${cnt === tot ? `Toate cele ${tot}` : `${cnt} din ${tot}`}</b> ${pl(set)}<a class="btn sm line" href="#/jocuri/s/${key}/alege">${icon("settings")}Alege ${pl(set, true)}</a>${cnt < tot ? `<button class="btn sm ghost" id="pall">Pune-le pe toate</button>` : ""}</div></div>
+    ${full.presets ? `<div class="presetrow">${full.presets.map(([l, ids], k) => { const on = ids.length === cnt && ids.every(id => set.items.some(i => i.id === id)); return `<button class="chip pchip ${on ? "on" : ""}" data-p="${k}">${on ? icon("check") : ""}${l} <small>${ids.length}</small></button>`; }).join("")}</div>` : ""}
     <div class="optrow"><span class="small muted">Câte întrebări</span><div class="seg" id="n">${[10, 20, 0].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n || "Toate (" + cnt + ")"}</button>`).join("")}</div></div>
     <div class="optrow"><label class="chk"><input type="checkbox" id="wk" ${weak.length ? "" : "disabled"}> Doar ce am greșit${weak.length ? ` (${weak.length})` : " (încă nimic)"}</label></div>
     <div class="modegrid">${Games.MODES.map(([k, ic, n, d]) => `<button class="mode" data-m="${k}">${icon(ic)}<b>${n}</b><span>${d}</span></button>`).join("")}</div>
   </div></div></div>`;
   const pm = buildMap(set.map, $("#prev", root), { static: true }); set.setup(pm); Games.tint(pm, set); Games.markOff(pm, set);
   const pa = $("#pall", root); if (pa) pa.onclick = () => { Games.setOff(full, new Set()); Games.setPage(root, key); };
+  $$(".pchip", root).forEach(b => b.onclick = () => { const keep = new Set(full.presets[+b.dataset.p][1]); Games.setOff(full, new Set(full.items.filter(i => !keep.has(i.id)).map(i => i.id))); Games.setPage(root, key); });
   $$("#n button", root).forEach(b => b.onclick = () => { $$("#n button", root).forEach(x => x.classList.toggle("on", x === b)); Store.setOpts({ n: +b.dataset.n }); });
   $$(".mode", root).forEach(b => b.onclick = () => { Games._weak = $("#wk", root).checked; location.hash = `#/jocuri/s/${key}/${b.dataset.m}`; });
 };
@@ -355,6 +357,7 @@ Games.picker = function (root, set) {
       <div class="pcard"><div class="pickhead"><b id="pn"></b><span id="pt"></span></div>
         <div class="acts3"><button class="btn sm line" data-a="all">Toate</button><button class="btn sm line" data-a="none">Niciunul</button><button class="btn sm line" data-a="inv">Inversează</button></div>
         <button class="btn blue wide" id="go" style="margin-top:12px">${from ? "Joacă cu cele alese" : "Gata"}</button><p class="small pickwarn hide" id="pw">Alege cel puțin unul.</p></div>
+      ${set.presets ? `<div class="pcard"><div class="lh">Alegere rapidă</div><div class="presets">${set.presets.map(([l, ids], k) => `<button class="btn sm line pre" data-p="${k}"><span>${l}</span><em>${ids.length}</em></button>`).join("")}</div></div>` : ""}
       ${groups.map(([t, gs], gi) => `<div class="pcard"><div class="lh">${t}</div><p class="help">Apeși o dată: le pui pe toate. Încă o dată: le scoți. Ca să rămână doar o regiune, apasă întâi „Niciunul”.</p><div class="chips">${gs.map(([gl, ids], k) => `<button class="chip gch" data-g="${gi}.${k}">${gl}<small></small></button>`).join("")}</div></div>`).join("")}
       <div class="pcard"><div class="lh">Toate ${pl(set, true)}</div><div class="chips">${sorted.map(i => `<button class="chip ich" data-id="${esc(i.id)}">${i.label}</button>`).join("")}</div></div>
     </aside></div></div>`;
@@ -370,7 +373,9 @@ Games.picker = function (root, set) {
     $$(".ich", root).forEach(c => c.classList.toggle("on", !ex.has(c.dataset.id)));
     $$(".gch", root).forEach(c => { const ids = gIds(c.dataset.g), k = ids.filter(id => !ex.has(id)).length; c.classList.toggle("on", k === ids.length); c.classList.toggle("part", k > 0 && k < ids.length); $("small", c).textContent = `${k}/${ids.length}`; });
     $("#go", root).disabled = !n; $("#pw", root).classList.toggle("hide", !!n);
+    $$(".pre", root).forEach(b => { const ids = set.presets[+b.dataset.p][1]; b.classList.toggle("on", ids.length === n && ids.every(id => !ex.has(id))); });
   }
+  $$(".pre", root).forEach(b => b.onclick = () => { const keep = new Set(set.presets[+b.dataset.p][1]); ex.clear(); all.forEach(i => { if (!keep.has(i.id)) ex.add(i.id); }); Games.setOff(set, ex); refresh(); });
   $$(".ich", root).forEach(c => c.onclick = () => flip([c.dataset.id]));
   $$(".gch", root).forEach(c => c.onclick = () => { const ids = gIds(c.dataset.g); flip(ids, !ids.every(id => !ex.has(id))); });
   $$(".acts3 button", root).forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === "all") flip(all.map(i => i.id), true); else if (a === "none") flip(all.map(i => i.id), false); else flip(all.map(i => i.id)); });

@@ -108,6 +108,12 @@ const Sets = {};
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => m.mode(["seas", "oceans", "pens", "isls", "straits"]) };
 
+  /* alegeri rapide: reședințele care NU au același nume ca județul (Argeș → Pitești) */
+  GEO.sameSeat = id => { const k = GEO.KMAP[id]; return !!k && k.seat === k.n; };
+  const diffSeat = i => !GEO.sameSeat(i.id.replace(/^seat:/, ""));
+  S["ro-res"].presets = [["Doar cele cu alt nume decât județul", S["ro-res"].items.filter(diffSeat).map(i => i.id)], ["Doar cele cu același nume ca județul", S["ro-res"].items.filter(i => !diffSeat(i)).map(i => i.id)]];
+  S["ro-mix"].presets = [["Doar reședințele cu alt nume decât județul", roMix.filter(i => i.t === "res" && diffSeat(i)).map(i => i.id)], ["Județe + reședințe cu nume diferite", roMix.filter(i => diffSeat(i) && roMix.some(x => x.id === i.pair)).map(i => i.id)]];
+
   Object.entries(S).forEach(([k, s]) => s.key = k);
   Sets.ALL = S;
   Sets.GROUPS = [["eu", "Europa politică"], ["ro", "România administrativă"], ["ape", "Ape"], ["fizic", "Insule, peninsule, mări"]];
@@ -118,6 +124,7 @@ const Sets = {};
     "terr": { label: "Teritoriu ↔ cui aparține", grp: "eu", pairs: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => [t.n, t.of]) },
     "gov": { label: "Stat ↔ formă de guvernământ", grp: "eu", pairs: GEO.COUNTRIES.filter(c => ["BEL", "NLD", "ESP", "NOR", "SWE", "DNK", "GBR", "LUX", "FRA", "DEU", "ITA", "ROU", "POL", "PRT", "CHE", "GRC", "AND", "MCO", "LIE", "VAT"].includes(c.id)).map(c => [c.n, c.gov === "M" ? "monarhie" : "republică"]) },
     "jud-res": { label: "Județ ↔ reședință", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B").map(k => [k.n, k.seat]) },
+    "jud-res-d": { label: "Județ ↔ reședință (doar nume diferite)", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B" && k.seat !== k.n).map(k => [k.n, k.seat]) },
     "jud-dev": { label: "Județ ↔ regiune de dezvoltare", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "B").map(k => [k.n, GEO.DEV[k.dev].n]) },
     "riu-ro": { label: "Râu ↔ în ce se varsă", grp: "ape", pairs: GEO.RO_RIVERS.filter(r => r.core).map(r => [r.n, r.into]) },
     "riu-eu": { label: "Fluviu ↔ mare de vărsare", grp: "ape", pairs: GEO.EU_RIVERS.map(r => [r.n, r.sea]) },

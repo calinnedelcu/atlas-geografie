@@ -66,25 +66,28 @@ Quiz.bank = function () {
 /* ---------- ecran principal ---------- */
 Quiz.menu = function (root) {
   setKeys(null);
-  const hist = Store.hist().filter(h => h.kind === "test").slice(0, 6); const o = Object.assign({ cat: "mix", n: 20, tm: 0, wk: 0 }, Store.get("qopts", {}));
+  const hist = Store.hist().filter(h => h.kind === "test").slice(0, 6); const o = Object.assign({ cat: "mix", n: 20, tm: 0, wk: 0, rd: 0 }, Store.get("qopts", {}));
   const bank = Quiz.bank(); const cnt = c => c === "mix" ? bank.length : bank.filter(q => q.c === c).length; const mapN = bank.filter(q => q.map).length;
   root.innerHTML = `<div class="page"><div class="phead"><div><h1>Teste grilă</h1><p>${bank.length} de întrebări, dintre care ${mapN} cu hartă. După fiecare răspuns vezi explicația; la final, ce să repeți.</p></div></div>
   <div class="quizsetup"><div><h3>Ce intră în test</h3><div class="catgrid" id="cats">${Quiz.CATS.map(c => `<button class="catb ${c[0] === o.cat ? "on" : ""}" data-c="${c[0]}"><b>${c[1]}</b><span>${c[2] || "toate capitolele, amestecate"}</span><em>${cnt(c[0])}</em></button>`).join("")}</div></div>
   <div class="card"><h3>Setări</h3><div class="setl">Număr de întrebări</div><div class="seg" id="num">${[10, 20, 30, 50].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n}</button>`).join("")}</div>
   <div class="setl">Cronometru pe întrebare</div><div class="seg" id="tmr">${[[0, "Fără"], [30, "30 s"], [15, "15 s"]].map(([v, l]) => `<button data-t="${v}" class="${o.tm === v ? "on" : ""}">${l}</button>`).join("")}</div>
   <div class="setl">Ce întrebări</div><div class="seg" id="wk"><button data-w="0" class="${o.wk ? "" : "on"}">Amestecate</button><button data-w="1" class="${o.wk ? "on" : ""}">Doar din greșelile mele</button></div>
+  <div class="setl">Întrebări despre reședințe</div><div class="seg" id="rd"><button data-r="0" class="${o.rd ? "" : "on"}">Toate</button><button data-r="1" class="${o.rd ? "on" : ""}">Doar cu alt nume decât județul</button></div>
   <button class="btn red wide big" id="go" style="margin-top:22px"><span>Începe testul</span>${icon("skip")}</button><p class="small muted" style="margin-top:8px">Taste: 1–4 pentru variante, Enter pentru următoarea.</p>
   ${hist.length ? `<h3 style="margin-top:22px">Ultimele teste</h3>${hist.map(h => `<div class="hchip"><div class="ring sm" style="--p:${h.pct}"><span>${h.pct}</span></div><div><b>${h.name}</b><small>${h.n} întrebări · ${new Date(h.t).toLocaleDateString("ro-RO", { day: "numeric", month: "short" })}</small></div></div>`).join("")}` : ""}</div></div></div>`;
   const save = () => Store.set("qopts", o);
   $$("#cats .catb", root).forEach(b => b.onclick = () => { o.cat = b.dataset.c; $$("#cats .catb", root).forEach(x => x.classList.toggle("on", x === b)); save(); });
   const wire = (sel, fn) => $$(sel + " button", root).forEach(b => b.onclick = () => { $$(sel + " button", root).forEach(x => x.classList.toggle("on", x === b)); fn(b); save(); });
-  wire("#num", b => o.n = +b.dataset.n); wire("#tmr", b => o.tm = +b.dataset.t); wire("#wk", b => o.wk = +b.dataset.w);
+  wire("#num", b => o.n = +b.dataset.n); wire("#tmr", b => o.tm = +b.dataset.t); wire("#wk", b => o.wk = +b.dataset.w); wire("#rd", b => o.rd = +b.dataset.r);
   $("#go", root).onclick = () => Quiz.run(root, { ...o });
 };
 
 Quiz.run = function (root, o) {
   let bank = Quiz.bank();
   if (o.cat !== "mix") bank = bank.filter(q => q.c === o.cat);
+  /* „Care e reședința județului Buzău?” nu învață nimic: la cerere, scoatem reședințele cu același nume ca județul */
+  if (o.rd) bank = bank.filter(q => !q.key.startsWith("ro-res|seat:") || !GEO.sameSeat(q.key.slice(12)));
   if (o.wk) { const weak = new Set(Store.weak(200)); const w = bank.filter(q => weak.has(q.key)); if (w.length >= 4) bank = w; }
   const byKey = {}; shuffle(bank).forEach(q => { (byKey[q.key] = byKey[q.key] || []).push(q); });
   let pool = []; const lists = Object.values(byKey); let more = true;
