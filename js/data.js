@@ -66,7 +66,7 @@ GEO.COUNTRIES.forEach(c=>{c.nb=c.nb.slice()});
 
 /* ---------- Teritorii speciale ---------- */
 GEO.TERRITORIES = [
- {id:"GRL",n:"Groenlanda",of:"Danemarca",cap:"Nuuk",k:"Teritoriu autonom",x:"Cea mai mare insulă din lume, între Atlantic și Oceanul Arctic (geografic ține de America de Nord). Are guvern propriu, dar aparține Danemarcei. A ieșit din Comunitatea Economică Europeană în 1985, prin Tratatul Groenlandei."},
+ {id:"GRL",n:"Groenlanda",of:"Danemarca",cap:"Nuuk",k:"Teritoriu autonom",x:"Cea mai mare insulă din lume, între Atlantic și Oceanul Arctic (geografic ține de America de Nord). Are guvern propriu, dar aparține Danemarcei. A ieșit din Comunitatea Economică Europeană în 1985, prin Tratatul Groenlandei, pentru că nu s-a împăcat cu politica de pescuit."},
  {id:"FRO",n:"Insulele Faroe",of:"Danemarca",cap:"Tórshavn",k:"Teritoriu autonom",x:"Arhipelag în Atlanticul de Nord, între Scoția, Islanda și Norvegia. Are parlament propriu și nu face parte din UE, deși Danemarca face. În caiet: ~90% populație băștinașă."},
  {id:"NJM",n:"Jan Mayen",of:"Norvegia",cap:"—",k:"Insulă a Norvegiei",x:"Insulă vulcanică izolată în Oceanul Arctic, la nord-est de Islanda. Nu are locuitori permanenți, doar personalul unei stații meteo. Face parte direct din Norvegia."},
  {id:"NSV",n:"Svalbard",of:"Norvegia",cap:"Longyearbyen",k:"Arhipelag al Norvegiei",x:"Arhipelag în Oceanul Arctic, la jumătatea drumului dintre Norvegia și Polul Nord. Are stații științifice și mine de cărbune. În caiet: „baze militare”; de fapt, prin Tratatul Svalbard (1920) arhipelagul e demilitarizat."},
@@ -220,6 +220,7 @@ GEO.EU_RIVERS = [
  {id:"Dvina de Nord",n:"Dvina de Nord",sea:"Marea Albă",len:0,note:"Se varsă în Marea Albă."},
  {id:"Mezen",n:"Mezen",sea:"Marea Albă",len:0,note:"Se varsă în Marea Albă."},
  {id:"Odra",n:"Odra",sea:"Marea Baltică",len:0,note:"Se varsă în Marea Baltică."},
+ {id:"Neman",n:"Neman",sea:"Marea Baltică",len:0,note:"Se varsă în Marea Baltică, prin Lituania. În caiet: lângă Vistula și Odra, la bazinul Mării Baltice."},
  {id:"Tamisa",n:"Tamisa",sea:"Marea Nordului",len:0,note:"Se varsă în Marea Nordului."},
  {id:"Sena",n:"Sena",sea:"Marea Mânecii",len:0,note:"Se varsă în Marea Mânecii."},
  {id:"Garonne",n:"Garonne",sea:"Oceanul Atlantic",len:0,note:"Se varsă în Golful Biscaya (Atlantic)."},
