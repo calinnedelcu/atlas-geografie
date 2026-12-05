@@ -190,24 +190,25 @@ Games.play = function (root, set, mode) {
       $("#hint", S.panel).onclick = hint; $("#skip", S.panel).onclick = () => reveal(false, "Nicio problemă, uite unde este.");
       if (m.k > 1.01 && set.map !== "phys") m.reset(true);
     } else {
-      S.ask("Ce e colorat?", set.q);
+      S.ask("Ce e colorat?", it.src && Sets.ALL[it.src] ? Sets.ALL[it.src].q : set.q);
       hl(m, set, it, "hl"); const c = itemCenter(m, set, it);
       if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
       const b = set.kind === "region" ? null : m.bbox(it.id);
       if (b && (b.x1 - b.x0) * (b.y1 - b.y0) < 900) focusItem(m, set, it, 2.2); else if (m.k > 1.01) m.reset(true);
       const opts = distract(it);
-      S.panel.innerHTML = `<div class="pcard"><div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
+      S.panel.innerHTML = `<div class="pcard"><div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.sk || o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
       $$(".opt", S.panel).forEach(bt => bt.onclick = () => answerB(bt));
     }
   }
   function lastHtml() { return last ? `<div class="pcard infocard"><span class="pill ${last.ok ? "green" : "red"}">${last.ok ? "Corect" : "De reținut"}</span>${last.it.info}</div>` : ""; }
   function logHtml() { return log.length ? `<div class="pcard log"><div class="lh">Răspunsurile tale</div>${log.slice(-6).reverse().map(l => `<div class="logi ${l.ok ? "ok" : "bad"}">${icon(l.ok ? "check" : "cross")}${l.label}</div>`).join("")}</div>` : ""; }
   function distract(it) {
-    let pool = (set.items.length >= 4 ? set.items : set.all || set.items).filter(x => x.id !== it.id);
+    /* la temele amestecate se vede deja dacă e punct sau zonă: variantele sunt doar de același tip */
+    const same = x => !it.t || x.t === it.t; let base = set.items.filter(same); if (base.length < 4) base = (set.all || set.items).filter(same);
+    let pool = base.filter(x => x.id !== it.id);
     if (it.reg) { const same = pool.filter(x => x.reg === it.reg); pool = shuffle(same).slice(0, 2).concat(shuffle(pool.filter(x => !same.includes(x)))); }
     else { const c = itemCenter(m, set, it); if (c) pool = pool.map(x => ({ x, d: (() => { const q = itemCenter(m, set, x); return q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9; })() })).sort((a, b) => a.d - b.d).map(o => o.x); pool = shuffle(pool.slice(0, 5)).concat(shuffle(pool.slice(5))); }
-    const cp = it.pair && pool.find(x => x.id === it.pair);
-    const seen = new Set([it.label]), out = []; if (cp) { seen.add(cp.label); out.push(cp); } for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
+    const seen = new Set([it.label]), out = []; for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
     return shuffle([it, ...out]);
   }
   function clickArata(id) {

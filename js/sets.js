@@ -79,7 +79,7 @@ const Sets = {};
   }));
   S["ro-mix"] = { grp: "ro", mix: true, label: "Amestecat: județe + reședințe", map: "ro", kind: "mix", noun: "numele", items: roMix,
     types: [["jud", "Județe"], ["res", "Reședințe (orașe)"]], tn: { jud: "un județ", res: "un oraș" },
-    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: județul sau orașul?",
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => { m.show("rivers", false); hideDots(m, new Set(roMix.map(i => i.id)), id => id.startsWith("seat:")); } };
 
   /* la statele foarte mici capitala e în același punct cu țara: rămâne doar țara */
@@ -91,13 +91,13 @@ const Sets = {};
   }));
   S["eu-mix"] = { grp: "eu", mix: true, label: "Amestecat: țări + capitale", map: "eu", kind: "mix", noun: "numele", items: euMix,
     types: [["tara", "Țări"], ["cap", "Capitale"]], tn: { tara: "o țară", cap: "o capitală" },
-    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: țara sau capitala?",
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => { m.show("ovl", false); m.host.classList.add("mix-eu"); const keep = new Set(euMix.map(i => i.id)); hideDots(m, keep, id => id.startsWith("cap:")); hideDots(m, new Set([...TINY].filter(id => keep.has(id))), id => !id.startsWith("cap:")); } };
 
   S["ape-mix"] = { grp: "ape", mix: true, label: "Amestecat: fluvii + lacuri", map: "phys", kind: "mix", noun: "numele",
     items: mixFix([...S["eu-fl"].items.map(i => ({ ...i, nm: "fluviul " + i.label, k: "line", t: "fl", src: "eu-fl" })), ...S["eu-lac"].items.map(i => ({ ...i, nm: "lacul " + i.label, k: "shape", t: "lac", src: "eu-lac" }))]),
     types: [["fl", "Fluvii"], ["lac", "Lacuri"]], tn: { fl: "un fluviu", lac: "un lac" },
-    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: fluviu sau lac?",
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => { m.mode(["rivers", "lakes"]); if (m.layers.lakes && m.layers.rivers) m.vp.insertBefore(m.layers.lakes, m.layers.rivers.nextSibling); } };
 
   const named = (i, w) => i.label.toLowerCase().startsWith(w.slice(0, 5).toLowerCase()) ? i.label : w + " " + i.label;
