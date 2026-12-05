@@ -123,6 +123,14 @@ Games.overlay = function (m, set, mode) {
     a.innerHTML = `${icon("settings")}<span>Alege ${pl(set, true)}</span><em>${n}/${all.length}</em>`;
     a.onclick = () => { Games._from = mode; }; wrap.appendChild(a);
   }
+  /* bifa pentru numele de pe hartă (județe la reședințe, țări la capitale, mări la strâmtori); ținută minte pe temă */
+  const LB = { "ro-res": ["cl", "Nume județe"], "eu-cap": ["cl", "Nume țări"], "fz-str": ["seal", "Nume mări"] }[set.key];
+  if (LB && mode !== "oarba") {
+    const k = "nolbl_" + set.key, lb = document.createElement("label"); lb.className = "mopt relchk";
+    lb.innerHTML = `<input type="checkbox"${Store.get(k, false) ? "" : " checked"}> ${LB[1]}`; wrap.appendChild(lb);
+    const ci = lb.querySelector("input"), apply = () => m.host.classList.toggle("hide-" + LB[0], !ci.checked);
+    ci.onchange = () => { Store.set(k, !ci.checked); apply(); }; apply();
+  }
   if (set.map !== "ro" || !m.relief) return;
   const lab = document.createElement("label"); lab.className = "mopt relchk";
   lab.innerHTML = `<input type="checkbox"${Store.opts().rel ? " checked" : ""}> Relief`;
