@@ -527,3 +527,8 @@ a.mopt:hover{background:var(--blueL);color:var(--blue2)}
 @media(max-width:760px){.pickpage .help{display:block}.pickhead b{font-size:36px}}
 /* țări + capitale: statele foarte mici au punct alb (țara), capitalele rămân roșii */
 .mix-eu .map .dotg.micro:not(.hov):not(.hl):not(.sel):not(.ok):not(.badx):not(.flash):not(.rev):not(.off):not(.blind) .dt{fill:#fff;stroke:#5a4c5e;stroke-width:1.8}
+/* „Ce e colorat?”: câte variante */
+.nvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.nvrow > span{font-size:14px;font-weight:600;color:var(--ink2)}
+.nvseg{flex-wrap:nowrap} .nvseg button{min-height:30px;min-width:30px;padding:0 8px;font-size:14px}
+@media(max-width:760px){.nvseg button{min-width:29px;padding:0 6px}}

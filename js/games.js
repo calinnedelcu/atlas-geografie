@@ -3,7 +3,7 @@ const Games = {};
 Games.MODES = [
   ["invata", "invata", "Învață", "Îți arăt fiecare element pe hartă, cu ce trebuie să știi despre el."],
   ["arata", "arata", "Arată pe hartă", "Primești un nume și apeși unde e. Ai 2 încercări și un indiciu."],
-  ["marcat", "marcat", "Ce e colorat?", "Un element se aprinde pe hartă; alegi numele din 4 variante."],
+  ["marcat", "marcat", "Ce e colorat?", "Un element se aprinde pe hartă; alegi numele dintre variante (de la 2 la 8)."],
   ["oarba", "oarba", "Harta oarbă", "Ca la test: pe hartă sunt numere, tu scrii numele fiecăruia."]
 ];
 const modeName = m => (Games.MODES.find(x => x[0] === m) || [0, 0, m])[2];
@@ -195,20 +195,27 @@ Games.play = function (root, set, mode) {
       if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
       const b = set.kind === "region" ? null : m.bbox(it.id);
       if (b && (b.x1 - b.x0) * (b.y1 - b.y0) < 900) focusItem(m, set, it, 2.2); else if (m.k > 1.01) m.reset(true);
-      const opts = distract(it);
-      S.panel.innerHTML = `<div class="pcard"><div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.sk || o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
-      $$(".opt", S.panel).forEach(bt => bt.onclick = () => answerB(bt));
+      renderOpts(it);
     }
+  }
+  /* câte variante de răspuns (2–8), ținut minte; se schimbă pe loc dacă n-ai răspuns încă */
+  const nv = () => Math.min(8, Math.max(2, Store.opts().nv || 4));
+  function renderOpts(it) {
+    const opts = distract(it), k = nv();
+    S.panel.innerHTML = `<div class="pcard"><div class="nvrow"><span>Variante</span><div class="seg nvseg">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button data-v="${x}" class="${x === k ? "on" : ""}">${x}</button>`).join("")}</div></div>
+      <div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.sk || o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
+    $$(".opt", S.panel).forEach(bt => bt.onclick = () => answerB(bt));
+    $$(".nvseg button", S.panel).forEach(b => b.onclick = () => { Store.setOpts({ nv: +b.dataset.v }); if (!locked) renderOpts(it); else $$(".nvseg button", S.panel).forEach(x => x.classList.toggle("on", x === b)); });
   }
   function lastHtml() { return last ? `<div class="pcard infocard"><span class="pill ${last.ok ? "green" : "red"}">${last.ok ? "Corect" : "De reținut"}</span>${last.it.info}</div>` : ""; }
   function logHtml() { return log.length ? `<div class="pcard log"><div class="lh">Răspunsurile tale</div>${log.slice(-6).reverse().map(l => `<div class="logi ${l.ok ? "ok" : "bad"}">${icon(l.ok ? "check" : "cross")}${l.label}</div>`).join("")}</div>` : ""; }
   function distract(it) {
     /* la temele amestecate se vede deja dacă e punct sau zonă: variantele sunt doar de același tip */
-    const same = x => !it.t || x.t === it.t; let base = set.items.filter(same); if (base.length < 4) base = (set.all || set.items).filter(same);
+    const same = x => !it.t || x.t === it.t; let base = set.items.filter(same); const want = nv() - 1; if (base.length <= want) base = (set.all || set.items).filter(same);
     let pool = base.filter(x => x.id !== it.id);
-    if (it.reg) { const same = pool.filter(x => x.reg === it.reg); pool = shuffle(same).slice(0, 2).concat(shuffle(pool.filter(x => !same.includes(x)))); }
-    else { const c = itemCenter(m, set, it); if (c) pool = pool.map(x => ({ x, d: (() => { const q = itemCenter(m, set, x); return q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9; })() })).sort((a, b) => a.d - b.d).map(o => o.x); pool = shuffle(pool.slice(0, 5)).concat(shuffle(pool.slice(5))); }
-    const seen = new Set([it.label]), out = []; for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
+    if (it.reg) { const same = pool.filter(x => x.reg === it.reg); pool = shuffle(same).slice(0, Math.max(2, Math.ceil(want / 2))).concat(shuffle(pool.filter(x => !same.includes(x)))); }
+    else { const c = itemCenter(m, set, it); if (c) pool = pool.map(x => ({ x, d: (() => { const q = itemCenter(m, set, x); return q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9; })() })).sort((a, b) => a.d - b.d).map(o => o.x); const near = Math.max(5, want + 2); pool = shuffle(pool.slice(0, near)).concat(shuffle(pool.slice(near))); }
+    const seen = new Set([it.label]), out = []; for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === want) break; }
     return shuffle([it, ...out]);
   }
   function clickArata(id) {
@@ -245,7 +252,7 @@ Games.play = function (root, set, mode) {
   function finish() { setKeys(null); Games.results(S, m, items, score, mode, Date.now() - t0); }
   setKeys(e => {
     if (e.key === "Enter") { const nx = $("#nx", S.panel); if (nx) { e.preventDefault(); nx.click(); } }
-    if (mode === "marcat" && /^[1-4]$/.test(e.key)) { const b = $$(".opt", S.panel)[+e.key - 1]; if (b && !b.disabled) b.click(); }
+    if (mode === "marcat" && /^[1-8]$/.test(e.key)) { const b = $$(".opt", S.panel)[+e.key - 1]; if (b && !b.disabled) b.click(); }
     if (mode === "arata" && (e.key === "h" || e.key === "H")) hint();
   });
   ask();
