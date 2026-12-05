@@ -70,6 +70,16 @@ Games.pick = function (set, all) {
   if (!items.length) items = set.items.slice();
   items = shuffle(items).map(x => ({ ...x })); if (!all && o.n) items = items.slice(0, o.n); return items;
 };
+/* bifa „Relief” pe harta României din jocuri; alegerea se ține minte între jocuri */
+Games.relief = function (m, set) {
+  if (set.map !== "ro" || !m.relief) return;
+  const lab = document.createElement("label"); lab.className = "relchk";
+  lab.innerHTML = `<input type="checkbox"${Store.opts().rel ? " checked" : ""}> Relief`;
+  (m.host.closest(".gmapbox") || m.host.parentElement).appendChild(lab);
+  const inp = lab.querySelector("input");
+  inp.onchange = () => { m.relief(inp.checked); Store.setOpts({ rel: inp.checked }); };
+  if (inp.checked) m.relief(true);
+};
 const isCand = (set, id) => !!id && (set.kind === "region" ? !!GEO.KMAP[id] : set.items.some(i => i.id === id));
 
 /* evidențiază un element (sau o regiune) */
@@ -91,7 +101,7 @@ function focusItem(m, set, it, ctx = 1) {
 Games.learn = function (root, set) {
   const S = Games.shell(root, set, "invata"); let items = Games.pick(set, true), i = 0; $("#gsc", root).classList.add("hide");
   const m = buildMap(set.map, $("#gmap", root), { tip: id => isCand(set, id) ? (set.kind === "region" ? null : Sets.nameOf(id)) : null, onClick: id => { const j = items.findIndex(x => x.id === id || (x.ids && x.ids.includes(id))); if (j >= 0) { i = j; show(); } } });
-  set.setup(m); Games.tint(m, set);
+  set.setup(m); Games.tint(m, set); Games.relief(m, set);
   const show = () => {
     const it = items[i]; m.clearCls("hl", "sel"); m.clearFx(); hl(m, set, it, "hl");
     m.labels.filter(L => L.force).forEach(L => { L.force = false; }); m.clearLabels(); if (set.key === "eu-cap") m.countryLabels(); if (set.key === "ro-res") m.countyLabels(id => GEO.KMAP[id].n, 11);
@@ -117,7 +127,7 @@ Games.play = function (root, set, mode) {
     hoverable: id => mode === "arata" && isCand(set, id),
     onClick: (id) => { if (mode === "arata") clickArata(id); }
   });
-  set.setup(m); Games.tint(m, set); m.host.classList.add("playing");
+  set.setup(m); Games.tint(m, set); Games.relief(m, set); m.host.classList.add("playing");
   const cur = () => items[i];
   const next = () => { i++; if (i >= items.length) return finish(); ask(); };
   const triesHtml = n => `<div class="tries" id="ptries">${"<i></i>".repeat(n)}${"<i class='used'></i>".repeat(2 - n)}<span>${n === 2 ? "2 încercări" : "ultima încercare"}</span></div>`;
@@ -212,7 +222,7 @@ Games.results = function (S, m, items, score, mode, ms) {
 Games.blind = function (root, set) {
   const S = Games.shell(root, set, "oarba"); const n = Math.min(Store.opts().n || 10, 12, set.items.length); $("#gsc", root).classList.add("hide");
   let items = Games.pick(set, true).slice(0, n); const t0 = Date.now();
-  const m = buildMap(set.map, $("#gmap", root), {}); set.setup(m); m.clearLabels(); m.host.classList.add("blindmode");
+  const m = buildMap(set.map, $("#gmap", root), {}); set.setup(m); m.clearLabels(); m.host.classList.add("blindmode"); Games.relief(m, set);
   items.forEach((it, k) => { hl(m, set, it, "blind"); const c = itemCenter(m, set, it); if (c) m.badge(c[0], c[1], String(k + 1)); });
   if (set.map !== "phys" && set.map !== "ro") m.focusMany(items.map(i => i.ids ? i.ids[0] : i.id));
   S.prog(-1, n); $("#gprog", root).textContent = `${n} de numit`; S.ask("Harta oarbă, ca la test", `Scrie numele fiecărui număr`);

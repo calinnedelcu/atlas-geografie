@@ -486,3 +486,7 @@ section{margin:0 0 36px}
 .rlg{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--ink2)}
 .rlg .rbar{width:220px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15);background:linear-gradient(90deg,#7cb166 0%,#9cc474 12%,#c2d38a 22%,#e0dd9e 32%,#ecd08c 45%,#e3b170 60%,#ce8f58 75%,#b47146 88%,#985b3c 100%)}
 .rlg .rk{display:flex;flex-wrap:wrap;gap:6px 16px} .rlg .rk span{display:flex;align-items:center;gap:6px;white-space:nowrap} .rlg .rk i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
+.relief-on .shp.county.ok,.relief-on .shp.county.rev,.relief-on .shp.county.badx,.relief-on .shp.county.flash,.relief-on .shp.county.blind{fill-opacity:.7}
+.relchk{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:7px;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(15,33,51,.25);padding:8px 12px;font-weight:600;font-size:14.5px;cursor:pointer;user-select:none}
+.relchk input{width:17px;height:17px;margin:0;accent-color:var(--deep)}
+@media(max-width:760px){.relchk{left:8px;bottom:8px;padding:6px 10px;font-size:13.5px}.relchk input{width:15px;height:15px}}
