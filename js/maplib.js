@@ -228,7 +228,9 @@ function buildEuropeMap(host, opts = {}) {
   m.addDot("athos", M.overlays.athos[0], M.overlays.athos[1], 4.4, "ovl", "mk", 11);
   M.micro.forEach(mc => m.addDot(mc.id, mc.x, mc.y, 4.6, "micro", "micro", 12));
   M.caps.forEach(c => m.addDot("cap:" + c.id, c.x, c.y, 3.4, "caps", "cap", 10));
-  const I = M.inset, ix = 8, iy = M.H - I.h - 8;
+  /* caseta Arctica stă în oceanul gol de la vest de Irlanda (x < 282, y 268–458), unde nu acoperă nimic;
+     în colțul de jos acoperea Portugalia și Lisabona */
+  const I = M.inset, ix = 8, iy = 268;
   const g = el("g", { transform: `translate(${ix},${iy})`, class: "inset" }, m.layer("inset"));
   el("rect", { width: I.w, height: I.h, class: "insetbg" }, g);
   I.context.forEach(d => el("path", { d, class: "shp ctx", "fill-rule": "evenodd" }, g));

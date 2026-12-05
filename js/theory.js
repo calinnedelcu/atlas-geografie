@@ -55,7 +55,7 @@ Theory.eu = function (body) {
     return null;
   };
   const m = explorer($("#ex", body), { type: "eu", tools: `<div class="seg" id="mode"><button data-m="reg" class="on">Regiuni</button><button data-m="gov">Guvernământ</button><button data-m="nb">Vecini</button></div><label class="chk small"><input type="checkbox" id="lb" checked> Nume</label><label class="chk small"><input type="checkbox" id="cp"> Capitale</label>`,
-    intro: `<h3>Harta politică a Europei</h3><p class="muted">Apasă pe o țară ca să vezi capitala, vecinii și ce e de reținut. Statele foarte mici sunt puncte roșii; Groenlanda, Svalbard și Jan Mayen sunt în caseta Arctica, stânga jos.</p><p class="small muted">Mărești cu rotița, cu două degete sau cu dublu-click.</p>`,
+    intro: `<h3>Harta politică a Europei</h3><p class="muted">Apasă pe o țară ca să vezi capitala, vecinii și ce e de reținut. Statele foarte mici sunt puncte roșii; Groenlanda, Svalbard și Jan Mayen sunt în caseta Arctica, în stânga, lângă Irlanda.</p><p class="small muted">Mărești cu rotița, cu două degete sau cu dublu-click.</p>`,
     tip: id => { const n = id.replace("cap:", ""); const c = GEO.CMAP[n]; if (c) return `${GEO.flag(n)} ${c.n} · <span class="muted">${c.cap}</span>`; const t = GEO.TMAP[n]; return t ? t.n : null; }, pick, after: () => wireGo() });
   m.countryLabels();
   const mapSel = id => { m.clearCls("sel"); m.cls(id, "sel"); m.cls("cap:" + id, "sel"); if (mode === "nb") color(); m.focusId(id, 200); };
