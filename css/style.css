@@ -487,6 +487,41 @@ section{margin:0 0 36px}
 .rlg .rbar{width:220px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15);background:linear-gradient(90deg,#7cb166 0%,#9cc474 12%,#c2d38a 22%,#e0dd9e 32%,#ecd08c 45%,#e3b170 60%,#ce8f58 75%,#b47146 88%,#985b3c 100%)}
 .rlg .rk{display:flex;flex-wrap:wrap;gap:6px 16px} .rlg .rk span{display:flex;align-items:center;gap:6px;white-space:nowrap} .rlg .rk i{width:12px;height:12px;border-radius:3px;border:1px solid rgba(0,0,0,.15)}
 .relief-on .shp.county.ok,.relief-on .shp.county.rev,.relief-on .shp.county.badx,.relief-on .shp.county.flash,.relief-on .shp.county.blind{fill-opacity:.7}
-.relchk{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;align-items:center;gap:7px;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(15,33,51,.25);padding:8px 12px;font-weight:600;font-size:14.5px;cursor:pointer;user-select:none}
+/* pe hartă, jos în stânga: „Alege județele 12/42” + „Relief” */
+.mapopts{position:absolute;left:10px;bottom:10px;z-index:3;display:flex;flex-wrap:wrap;gap:8px;max-width:calc(100% - 20px);pointer-events:none}
+.mopt{pointer-events:auto;display:flex;align-items:center;gap:7px;background:#fff;border-radius:8px;box-shadow:0 1px 4px rgba(15,33,51,.25);padding:8px 12px;font-weight:600;font-size:14.5px;cursor:pointer;user-select:none;color:var(--ink);text-decoration:none;line-height:1.1}
+a.mopt:hover{background:var(--blueL);color:var(--blue2)}
+.mopt .ico{width:17px;height:17px;color:var(--deep)}
+.mopt em{font:700 15px/1 var(--disp);font-style:normal;background:var(--panel2);border-radius:5px;padding:3px 6px;color:var(--ink)}
+.mopt.some em{background:var(--mark)}
+.gmapbox .gtoast{bottom:62px}
 .relchk input{width:17px;height:17px;margin:0;accent-color:var(--deep)}
-@media(max-width:760px){.relchk{left:8px;bottom:8px;padding:6px 10px;font-size:13.5px}.relchk input{width:15px;height:15px}}
+@media(max-width:760px){.mapopts{position:static;margin:8px 0 0;max-width:none;gap:6px}.gmapbox .gtoast{bottom:64px}.mopt{padding:6px 9px;font-size:13.5px}.mopt em{font-size:14px}.relchk input{width:15px;height:15px}}
+/* elemente scoase din joc: gri */
+.map .shp.off:not(.hov){fill:#dfe3e7!important;stroke:#bfc6cc;fill-opacity:1}
+.relief-on .shp.county.off:not(.hov){fill-opacity:.88;stroke:#9aa3ab}
+.map .shp.off.hov{fill:#cfd6dc!important;fill-opacity:1}
+.map .dotg.off:not(.hov) .dt{fill:#c9cfd4;stroke:#fff}
+.map .lbl.off{opacity:.45}
+.map .lineg.off:not(.hov) .ln{stroke:#b3bcc4;stroke-width:1.3}
+.m-phys .seg.off:not(.hov) .ln{stroke:#b3bcc4;stroke-width:3}
+.m-phys .pen.off:not(.hov),.m-phys .isl.off:not(.hov){fill:rgba(110,120,130,.14)!important;stroke:#a7b0b8}
+.m-phys .sea.off:not(.hov),.m-phys .ocean.off:not(.hov),.m-phys .lake.off:not(.hov){fill:#d3d9de!important;fill-opacity:1}
+.playing .shp.off,.playing .dotg.off .hit,.playing .lineg.off .hit{cursor:not-allowed}
+/* pagina „Alege ce intră” */
+.pickrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap} .pickrow > b{font-size:16px}
+.btn.ghost{background:transparent;color:var(--blue2);border-color:transparent} .btn.ghost:hover{background:var(--blueL)}
+.btn .ico{width:17px;height:17px}
+.pickhead{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap} .pickhead b{font:700 44px/1 var(--disp);color:var(--deep)} .pickhead span{color:var(--ink2);font-weight:600}
+.acts3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.pickpage .lh{font:700 18px/1.1 var(--disp);color:var(--ink);margin-bottom:2px}
+.pickpage .help{margin:2px 0 8px;font-size:13.5px}
+.pickwarn{color:var(--bad);font-weight:600;margin:8px 0 0}
+.chip.ich,.chip.gch{font-size:14px;padding:5px 10px}
+.chip.ich.on,.chip.gch.on{background:var(--blueL);border-color:#9cc0e2;color:var(--deep)}
+.chip.ich:not(.on){background:var(--panel);color:var(--ink3);text-decoration:line-through;border-style:dashed}
+.chip.gch small{font:700 13px var(--disp);color:var(--ink3);margin-left:2px}
+.chip.gch.part{border-color:#9cc0e2;border-style:dashed}
+.chip.gch:not(.on):not(.part){background:var(--panel);color:var(--ink3)}
+@media(min-width:981px){.pickpage .gmain{position:sticky;top:76px}}
+@media(max-width:760px){.pickpage .help{display:block}.pickhead b{font-size:36px}}

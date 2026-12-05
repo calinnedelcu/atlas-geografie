@@ -26,17 +26,19 @@ Games.hub = function (root) {
 
 /* ---------- alegerea modului ---------- */
 Games.setPage = function (root, key) {
-  const set = Sets.ALL[key]; if (!set) return Games.hub(root);
+  const full = Sets.ALL[key]; if (!full) return Games.hub(root);
   setKeys(null);
-  const o = Store.opts();
+  const o = Store.opts(), set = Games.subset(full), cnt = set.items.length, tot = full.items.length;
   const weak = Games.weakItems(set);
   root.innerHTML = `<div class="page"><a class="back" href="#/jocuri">${icon("back")}Toate jocurile</a>
-  <div class="setcard"><div class="setprev" id="prev"></div><div class="setinfo"><span class="pill">${Sets.GROUPS.find(g => g[0] === set.grp)[1]}</span><h1 style="margin:.3em 0 .2em">${set.label}</h1><p class="muted">${set.items.length} elemente. Dacă e prima dată, începe cu „Învață”.</p>
-    <div class="optrow"><span class="small muted">Câte întrebări</span><div class="seg" id="n">${[10, 20, 0].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n || "Toate (" + set.items.length + ")"}</button>`).join("")}</div></div>
+  <div class="setcard"><div class="setprev" id="prev"></div><div class="setinfo"><span class="pill">${Sets.GROUPS.find(g => g[0] === set.grp)[1]}</span><h1 style="margin:.3em 0 .2em">${set.label}</h1><p class="muted">${tot} elemente. Dacă e prima dată, începe cu „Învață”.</p>
+    <div class="optrow"><span class="small muted">Ce intră în joc</span><div class="pickrow"><b>${cnt === tot ? `Toate cele ${tot}` : `${cnt} din ${tot}`}</b> ${pl(set)}<a class="btn sm line" href="#/jocuri/s/${key}/alege">${icon("settings")}Alege ${pl(set, true)}</a>${cnt < tot ? `<button class="btn sm ghost" id="pall">Pune-le pe toate</button>` : ""}</div></div>
+    <div class="optrow"><span class="small muted">Câte întrebări</span><div class="seg" id="n">${[10, 20, 0].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n || "Toate (" + cnt + ")"}</button>`).join("")}</div></div>
     <div class="optrow"><label class="chk"><input type="checkbox" id="wk" ${weak.length ? "" : "disabled"}> Doar ce am greșit${weak.length ? ` (${weak.length})` : " (încă nimic)"}</label></div>
     <div class="modegrid">${Games.MODES.map(([k, ic, n, d]) => `<button class="mode" data-m="${k}">${icon(ic)}<b>${n}</b><span>${d}</span></button>`).join("")}</div>
   </div></div></div>`;
-  const pm = buildMap(set.map, $("#prev", root), { static: true }); set.setup(pm); Games.tint(pm, set);
+  const pm = buildMap(set.map, $("#prev", root), { static: true }); set.setup(pm); Games.tint(pm, set); Games.markOff(pm, set);
+  const pa = $("#pall", root); if (pa) pa.onclick = () => { Games.setOff(full, new Set()); Games.setPage(root, key); };
   $$("#n button", root).forEach(b => b.onclick = () => { $$("#n button", root).forEach(x => x.classList.toggle("on", x === b)); Store.setOpts({ n: +b.dataset.n }); });
   $$(".mode", root).forEach(b => b.onclick = () => { Games._weak = $("#wk", root).checked; location.hash = `#/jocuri/s/${key}/${b.dataset.m}`; });
 };
@@ -70,17 +72,53 @@ Games.pick = function (set, all) {
   if (!items.length) items = set.items.slice();
   items = shuffle(items).map(x => ({ ...x })); if (!all && o.n) items = items.slice(0, o.n); return items;
 };
-/* bifa „Relief” pe harta României din jocuri; alegerea se ține minte între jocuri */
-Games.relief = function (m, set) {
+/* ---------- ce elemente intră în joc (alese de el, ținute minte pe fiecare temă) ---------- */
+const PL = { "eu-tari": ["țări", "țările"], "eu-cap": ["capitale", "capitalele"], "eu-terr": ["teritorii", "teritoriile"], "ro-jud": ["județe", "județele"], "ro-res": ["reședințe", "reședințele"], "ro-reg-i": ["regiuni", "regiunile"], "ro-reg-d": ["regiuni", "regiunile"], "ro-riv": ["râuri", "râurile"], "eu-fl": ["fluvii", "fluviile"], "eu-lac": ["lacuri", "lacurile"], "fz-mari": ["ape", "apele"], "fz-pen": ["peninsule", "peninsulele"], "fz-ins": ["insule", "insulele"], "fz-str": ["strâmtori", "strâmtorile"] };
+const pl = (set, art) => (PL[set.key] || ["elemente", "elementele"])[art ? 1 : 0];
+Games.off = set => new Set(Store.get("off_" + set.key, []));
+Games.setOff = (set, ex) => Store.set("off_" + set.key, [...ex]);
+/* tema cu doar elementele alese; `all` = toate, `offIds` = cele scoase */
+Games.subset = function (set) {
+  const ex = Games.off(set); if (!ex.size) return set;
+  const items = set.items.filter(i => !ex.has(i.id)); if (!items.length) return set;
+  return { ...set, items, all: set.items, offIds: ex };
+};
+function offCls(m, set, it, on = true) {
+  if (set.kind === "region") return it.ids.forEach(id => m.cls(id, "off", on));
+  m.cls(it.id, "off", on); if (set.kind === "dot") m.cls(it.id.replace(/^(cap|seat):/, ""), "off", on);
+}
+Games.markOff = (m, set) => { if (set.all) set.all.forEach(it => { if (set.offIds.has(it.id)) offCls(m, set, it); }); };
+/* grupe pentru alegere rapidă */
+Games.groups = function (set) {
+  const its = set.items, cid = i => i.id.replace(/^seat:/, "");
+  if (set.key === "ro-jud" || set.key === "ro-res") return [
+    ["Regiuni istorice", Object.entries(GEO.HIST).map(([k, r]) => [r.n, its.filter(i => GEO.KMAP[cid(i)].hist === k).map(i => i.id)])],
+    ["Regiuni de dezvoltare", Object.entries(GEO.DEV).map(([k, r]) => [r.n, its.filter(i => GEO.KMAP[cid(i)].dev === k).map(i => i.id)])]];
+  if (set.key === "eu-tari" || set.key === "eu-cap") return [
+    ["Regiuni ale Europei", Object.entries(GEO.REG_EU).map(([k, r]) => [r.n, its.filter(i => i.reg === k).map(i => i.id)])]];
+  if (set.key === "ro-riv") { const g = [...new Set(GEO.RO_RIVERS.filter(r => r.core && r.grp !== "—").map(r => r.grp))];
+    return [["Grupe de râuri", g.map(n => [n, its.filter(i => (GEO.RRMAP[i.id.slice(2)] || {}).grp === n).map(i => i.id)])]]; }
+  return [];
+};
+/* pe hartă, jos în stânga: „Alege județele 12/42” și bifa „Relief” (doar România; se ține minte) */
+Games.overlay = function (m, set, mode) {
+  const box = m.host.closest(".gmapbox") || m.host.parentElement;
+  const wrap = document.createElement("div"); wrap.className = "mapopts"; box.appendChild(wrap);
+  if (mode) {
+    const all = set.all || set.items, ex = set.offIds || new Set(), n = all.filter(i => !ex.has(i.id)).length;
+    const a = document.createElement("a"); a.className = "mopt" + (n < all.length ? " some" : ""); a.href = `#/jocuri/s/${set.key}/alege`;
+    a.innerHTML = `${icon("settings")}<span>Alege ${pl(set, true)}</span><em>${n}/${all.length}</em>`;
+    a.onclick = () => { Games._from = mode; }; wrap.appendChild(a);
+  }
   if (set.map !== "ro" || !m.relief) return;
-  const lab = document.createElement("label"); lab.className = "relchk";
+  const lab = document.createElement("label"); lab.className = "mopt relchk";
   lab.innerHTML = `<input type="checkbox"${Store.opts().rel ? " checked" : ""}> Relief`;
-  (m.host.closest(".gmapbox") || m.host.parentElement).appendChild(lab);
+  wrap.appendChild(lab);
   const inp = lab.querySelector("input");
   inp.onchange = () => { m.relief(inp.checked); Store.setOpts({ rel: inp.checked }); };
   if (inp.checked) m.relief(true);
 };
-const isCand = (set, id) => !!id && (set.kind === "region" ? !!GEO.KMAP[id] : set.items.some(i => i.id === id));
+const isCand = (set, id) => !!id && (set.kind === "region" ? set.items.some(i => i.ids.includes(id)) : set.items.some(i => i.id === id));
 
 /* evidențiază un element (sau o regiune) */
 function hl(m, set, it, cls = "hl") {
@@ -101,7 +139,7 @@ function focusItem(m, set, it, ctx = 1) {
 Games.learn = function (root, set) {
   const S = Games.shell(root, set, "invata"); let items = Games.pick(set, true), i = 0; $("#gsc", root).classList.add("hide");
   const m = buildMap(set.map, $("#gmap", root), { tip: id => isCand(set, id) ? (set.kind === "region" ? null : Sets.nameOf(id)) : null, onClick: id => { const j = items.findIndex(x => x.id === id || (x.ids && x.ids.includes(id))); if (j >= 0) { i = j; show(); } } });
-  set.setup(m); Games.tint(m, set); Games.relief(m, set);
+  set.setup(m); Games.tint(m, set); Games.markOff(m, set); Games.overlay(m, set, "invata");
   const show = () => {
     const it = items[i]; m.clearCls("hl", "sel"); m.clearFx(); hl(m, set, it, "hl");
     m.labels.filter(L => L.force).forEach(L => { L.force = false; }); m.clearLabels(); if (set.key === "eu-cap") m.countryLabels(); if (set.key === "ro-res") m.countyLabels(id => GEO.KMAP[id].n, 11);
@@ -127,7 +165,7 @@ Games.play = function (root, set, mode) {
     hoverable: id => mode === "arata" && isCand(set, id),
     onClick: (id) => { if (mode === "arata") clickArata(id); }
   });
-  set.setup(m); Games.tint(m, set); Games.relief(m, set); m.host.classList.add("playing");
+  set.setup(m); Games.tint(m, set); Games.markOff(m, set); Games.overlay(m, set, mode); m.host.classList.add("playing");
   const cur = () => items[i];
   const next = () => { i++; if (i >= items.length) return finish(); ask(); };
   const triesHtml = n => `<div class="tries" id="ptries">${"<i></i>".repeat(n)}${"<i class='used'></i>".repeat(2 - n)}<span>${n === 2 ? "2 încercări" : "ultima încercare"}</span></div>`;
@@ -154,7 +192,7 @@ Games.play = function (root, set, mode) {
   function lastHtml() { return last ? `<div class="pcard infocard"><span class="pill ${last.ok ? "green" : "red"}">${last.ok ? "Corect" : "De reținut"}</span>${last.it.info}</div>` : ""; }
   function logHtml() { return log.length ? `<div class="pcard log"><div class="lh">Răspunsurile tale</div>${log.slice(-6).reverse().map(l => `<div class="logi ${l.ok ? "ok" : "bad"}">${icon(l.ok ? "check" : "cross")}${l.label}</div>`).join("")}</div>` : ""; }
   function distract(it) {
-    let pool = set.items.filter(x => x.id !== it.id);
+    let pool = (set.items.length >= 4 ? set.items : set.all || set.items).filter(x => x.id !== it.id);
     if (it.reg) { const same = pool.filter(x => x.reg === it.reg); pool = shuffle(same).slice(0, 2).concat(shuffle(pool.filter(x => !same.includes(x)))); }
     else { const c = itemCenter(m, set, it); if (c) pool = pool.map(x => ({ x, d: (() => { const q = itemCenter(m, set, x); return q ? Math.hypot(q[0] - c[0], q[1] - c[1]) : 1e9; })() })).sort((a, b) => a.d - b.d).map(o => o.x); pool = shuffle(pool.slice(0, 5)).concat(shuffle(pool.slice(5))); }
     const seen = new Set([it.label]), out = []; for (const p of pool) { if (!seen.has(p.label)) { seen.add(p.label); out.push(p); } if (out.length === 3) break; }
@@ -163,6 +201,8 @@ Games.play = function (root, set, mode) {
   function clickArata(id) {
     if (locked) return; const it = cur();
     const ok = set.kind === "region" ? !!id && it.ids.includes(id) : id === it.id;
+    const offIt = !ok && set.all ? set.all.find(x => set.offIds.has(x.id) && (set.kind === "region" ? x.ids.includes(id) : x.id === id)) : null;
+    if (offIt) { S.toast(`Ai scos <b>${offIt.label}</b> din joc. Apasă pe una dintre zonele colorate.`, "info"); return; }
     if (!ok && !isCand(set, id)) { S.toast(set.map === "phys" ? "Apasă pe una dintre formele colorate de pe hartă." : "Apasă pe una dintre zonele din joc.", "info"); return; }
     if (ok) { const pts = (tries ? 5 : 10) - (hintUsed ? 3 : 0); score += pts; S.score(score); hl(m, set, it, "ok"); const c = itemCenter(m, set, it); if (c) m.pulse(c[0], c[1], "#1d8a4b"); S.toast(`Corect! +${pts}`, "ok"); done(true); setTimeout(next, 950); return; }
     tries++;
@@ -222,7 +262,7 @@ Games.results = function (S, m, items, score, mode, ms) {
 Games.blind = function (root, set) {
   const S = Games.shell(root, set, "oarba"); const n = Math.min(Store.opts().n || 10, 12, set.items.length); $("#gsc", root).classList.add("hide");
   let items = Games.pick(set, true).slice(0, n); const t0 = Date.now();
-  const m = buildMap(set.map, $("#gmap", root), {}); set.setup(m); m.clearLabels(); m.host.classList.add("blindmode"); Games.relief(m, set);
+  const m = buildMap(set.map, $("#gmap", root), {}); set.setup(m); m.clearLabels(); m.host.classList.add("blindmode"); Games.markOff(m, set); Games.overlay(m, set, "oarba");
   items.forEach((it, k) => { hl(m, set, it, "blind"); const c = itemCenter(m, set, it); if (c) m.badge(c[0], c[1], String(k + 1)); });
   if (set.map !== "phys" && set.map !== "ro") m.focusMany(items.map(i => i.ids ? i.ids[0] : i.id));
   S.prog(-1, n); $("#gprog", root).textContent = `${n} de numit`; S.ask("Harta oarbă, ca la test", `Scrie numele fiecărui număr`);
@@ -279,9 +319,47 @@ Games.match = function (root, key) {
   nextRound();
 };
 
+/* ---------- Alege ce intră: apeși pe hartă sau pe nume; ce e gri nu intră ---------- */
+Games.picker = function (root, set) {
+  setKeys(null);
+  const from = Games._from; Games._from = null;
+  const back = from ? `#/jocuri/s/${set.key}/${from}` : `#/jocuri/s/${set.key}`;
+  const all = set.items, ex = Games.off(set), groups = Games.groups(set);
+  const sorted = all.slice().sort((a, b) => a.label.localeCompare(b.label, "ro"));
+  root.innerHTML = `<div class="page game pickpage"><div class="gbar"><a class="back" href="${back}">${icon("back")}${from ? "Înapoi la joc" : set.label}</a><span class="gmode">${icon("settings")}Alege ${pl(set, true)}</span><span class="gcount" id="pcnt"></span></div>
+    <div class="glayout"><div class="gmain"><div class="gq"><div><span class="qk">${set.label}</span><div class="qq">Apasă ca să scoți din joc. Ce e <b>gri</b> nu intră.</div></div></div><div class="gmapbox"><div id="gmap"></div></div></div>
+    <aside class="gpanel" id="gpanel">
+      <div class="pcard"><div class="pickhead"><b id="pn"></b><span id="pt"></span></div>
+        <div class="acts3"><button class="btn sm line" data-a="all">Toate</button><button class="btn sm line" data-a="none">Niciunul</button><button class="btn sm line" data-a="inv">Inversează</button></div>
+        <button class="btn blue wide" id="go" style="margin-top:12px">${from ? "Joacă cu cele alese" : "Gata"}</button><p class="small pickwarn hide" id="pw">Alege cel puțin unul.</p></div>
+      ${groups.map(([t, gs], gi) => `<div class="pcard"><div class="lh">${t}</div><p class="help">Apeși o dată: le pui pe toate. Încă o dată: le scoți. Ca să rămână doar o regiune, apasă întâi „Niciunul”.</p><div class="chips">${gs.map(([gl, ids], k) => `<button class="chip gch" data-g="${gi}.${k}">${gl}<small></small></button>`).join("")}</div></div>`).join("")}
+      <div class="pcard"><div class="lh">Toate ${pl(set, true)}</div><div class="chips">${sorted.map(i => `<button class="chip ich" data-id="${esc(i.id)}">${i.label}</button>`).join("")}</div></div>
+    </aside></div></div>`;
+  const byId = id => set.kind === "region" ? all.find(i => i.ids.includes(id)) : all.find(i => i.id === id) || (set.kind === "dot" ? all.find(i => i.id === "cap:" + id || i.id === "seat:" + id) : null);
+  const m = buildMap(set.map, $("#gmap", root), { hoverable: id => !!byId(id), tip: id => { const it = byId(id); return it ? it.label + (ex.has(it.id) ? " (scos)" : "") : null; }, onClick: id => { const it = byId(id); if (it) flip([it.id]); } });
+  set.setup(m); Games.tint(m, set); Games.overlay(m, set, null); m.host.classList.add("picking");
+  const gIds = s => { const [a, b] = s.split(".").map(Number); return groups[a][1][b][1]; };
+  function flip(ids, on) { ids.forEach(id => { const o = on == null ? ex.has(id) : on; if (o) ex.delete(id); else ex.add(id); }); Games.setOff(set, ex); refresh(); }
+  function refresh() {
+    const n = all.filter(i => !ex.has(i.id)).length;
+    all.forEach(it => offCls(m, set, it, ex.has(it.id)));
+    $("#pn", root).textContent = n; $("#pt", root).textContent = `din ${all.length} ${pl(set)} intră în joc`; $("#pcnt", root).textContent = `${n}/${all.length}`;
+    $$(".ich", root).forEach(c => c.classList.toggle("on", !ex.has(c.dataset.id)));
+    $$(".gch", root).forEach(c => { const ids = gIds(c.dataset.g), k = ids.filter(id => !ex.has(id)).length; c.classList.toggle("on", k === ids.length); c.classList.toggle("part", k > 0 && k < ids.length); $("small", c).textContent = `${k}/${ids.length}`; });
+    $("#go", root).disabled = !n; $("#pw", root).classList.toggle("hide", !!n);
+  }
+  $$(".ich", root).forEach(c => c.onclick = () => flip([c.dataset.id]));
+  $$(".gch", root).forEach(c => c.onclick = () => { const ids = gIds(c.dataset.g); flip(ids, !ids.every(id => !ex.has(id))); });
+  $$(".acts3 button", root).forEach(b => b.onclick = () => { const a = b.dataset.a; if (a === "all") flip(all.map(i => i.id), true); else if (a === "none") flip(all.map(i => i.id), false); else flip(all.map(i => i.id)); });
+  $("#go", root).onclick = () => { location.hash = back; };
+  refresh();
+};
+
 Games.start = function (root, key, mode) {
-  const set = Sets.ALL[key]; if (!set) return Games.hub(root);
-  if (Games._only) { const only = new Set(Games._only); Games._only = null; const orig = set.items; const sub = { ...set, items: orig.filter(i => only.has(i.id)) }; sub.key = set.key; return mode === "oarba" ? Games.blind(root, sub) : Games.play(root, sub, mode); }
+  let set = Sets.ALL[key]; if (!set) return Games.hub(root);
+  if (mode === "alege") return Games.picker(root, set);
+  set = Games.subset(set);
+  if (Games._only) { const only = new Set(Games._only); Games._only = null; const sub = { ...set, items: set.items.filter(i => only.has(i.id)) }; return mode === "oarba" ? Games.blind(root, sub) : Games.play(root, sub, mode); }
   if (mode === "invata") return Games.learn(root, set);
   if (mode === "oarba") return Games.blind(root, set);
   return Games.play(root, set, mode);
