@@ -525,3 +525,5 @@ a.mopt:hover{background:var(--blueL);color:var(--blue2)}
 .chip.gch:not(.on):not(.part){background:var(--panel);color:var(--ink3)}
 @media(min-width:981px){.pickpage .gmain{position:sticky;top:76px}}
 @media(max-width:760px){.pickpage .help{display:block}.pickhead b{font-size:36px}}
+/* țări + capitale: statele foarte mici au punct alb (țara), capitalele rămân roșii */
+.mix-eu .map .dotg.micro:not(.hov):not(.hl):not(.sel):not(.ok):not(.badx):not(.flash):not(.rev):not(.off):not(.blind) .dt{fill:#fff;stroke:#5a4c5e;stroke-width:1.8}

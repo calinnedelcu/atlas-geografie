@@ -21,7 +21,7 @@ App.dayDone = d => App.PLAN[d].tasks.every((_, j) => App.taskDone(d, j));
 App.today = () => { const i = App.PLAN.findIndex((_, d) => !App.dayDone(d)); return i < 0 ? App.PLAN.length - 1 : i; };
 
 App.groupMastery = function (g) {
-  const sets = Object.values(Sets.ALL).filter(s => s.grp === g); let tot = 0, good = 0;
+  const sets = Object.values(Sets.ALL).filter(s => s.grp === g && !s.mix); let tot = 0, good = 0;
   sets.forEach(s => { tot += s.items.length; good += Store.mastery(s.key).good; }); return tot ? Math.round(good / tot * 100) : 0;
 };
 

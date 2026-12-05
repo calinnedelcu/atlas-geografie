@@ -64,6 +64,50 @@ const Sets = {};
     items: P.straits.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce strâmtoare este marcată?",
     setup: m => { m.mode(["straits"]); m.physLabels(["seas"]); m.host.classList.add("labels-faint"); } };
+  /* ---------- jocuri amestecate: întrebarea nu spune ce tip e elementul ----------
+     fiecare element are: k = cum e desenat (shape/dot/line), t = tipul, nm = numele cu tipul,
+     src = tema din care vine (progresul se adună acolo), pair = perechea (județ ↔ reședință, țară ↔ capitală) */
+  const mixFix = items => { const c = {}; items.forEach(i => c[i.label.toLowerCase()] = (c[i.label.toLowerCase()] || 0) + 1); items.forEach(i => { i.sk = i.label; if (c[i.label.toLowerCase()] > 1) i.label = i.nm; }); return items; };
+  const sInfo = k => `<h3>${k.seat}</h3><div class="muted">Oraș, reședința județului <b>${k.n}</b></div><p class="small">${GEO.HIST[k.hist].n} · regiunea ${GEO.DEV[k.dev].n}</p>`;
+  const capInfo = c => `<div class="ihead"><span class="flag">${GEO.flag(c.id)}</span><div><h3>${c.cap}</h3><div class="muted">Capitala țării <b>${c.n}</b></div></div></div>`;
+  const hideDots = (m, keep, test) => m.items.forEach((it, id) => { if (test(id) && !keep.has(id)) it.dots.forEach(d => d.style.display = "none"); });
+
+  const roMix = mixFix(GEO.COUNTIES.flatMap(k => {
+    const out = [{ id: k.id, label: k.id === "B" ? "București" : k.n, nm: k.id === "B" ? "Municipiul București" : "județul " + k.n, k: "shape", t: "jud", src: "ro-jud", pair: "seat:" + k.id, info: kInfo(k) }];
+    if (k.id !== "IF" && k.id !== "B") out.push({ id: "seat:" + k.id, label: k.seat, nm: "orașul " + k.seat, k: "dot", t: "res", src: "ro-res", pair: k.id, info: sInfo(k) });
+    return out;
+  }));
+  S["ro-mix"] = { grp: "ro", mix: true, label: "Amestecat: județe + reședințe", map: "ro", kind: "mix", noun: "numele", items: roMix,
+    types: [["jud", "Județe"], ["res", "Reședințe (orașe)"]], tn: { jud: "un județ", res: "un oraș" },
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: județul sau orașul?",
+    setup: m => { m.show("rivers", false); hideDots(m, new Set(roMix.map(i => i.id)), id => id.startsWith("seat:")); } };
+
+  /* la statele foarte mici capitala e în același punct cu țara: rămâne doar țara */
+  const TINY = new Set(["AND", "LIE", "MLT", "MCO", "SMR", "VAT"]);
+  const euMix = mixFix(GEO.COUNTRIES.flatMap(c => {
+    const out = [{ id: c.id, label: c.n, nm: "țara " + c.n, k: "shape", t: "tara", src: "eu-tari", reg: c.reg, pair: "cap:" + c.id, info: cInfo(c) }];
+    if (!TINY.has(c.id)) out.push({ id: "cap:" + c.id, label: c.cap, nm: "capitala " + c.cap, k: "dot", t: "cap", src: "eu-cap", reg: c.reg, pair: c.id, info: capInfo(c) });
+    return out;
+  }));
+  S["eu-mix"] = { grp: "eu", mix: true, label: "Amestecat: țări + capitale", map: "eu", kind: "mix", noun: "numele", items: euMix,
+    types: [["tara", "Țări"], ["cap", "Capitale"]], tn: { tara: "o țară", cap: "o capitală" },
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: țara sau capitala?",
+    setup: m => { m.show("ovl", false); m.host.classList.add("mix-eu"); const keep = new Set(euMix.map(i => i.id)); hideDots(m, keep, id => id.startsWith("cap:")); hideDots(m, new Set([...TINY].filter(id => keep.has(id))), id => !id.startsWith("cap:")); } };
+
+  S["ape-mix"] = { grp: "ape", mix: true, label: "Amestecat: fluvii + lacuri", map: "phys", kind: "mix", noun: "numele",
+    items: mixFix([...S["eu-fl"].items.map(i => ({ ...i, nm: "fluviul " + i.label, k: "line", t: "fl", src: "eu-fl" })), ...S["eu-lac"].items.map(i => ({ ...i, nm: "lacul " + i.label, k: "shape", t: "lac", src: "eu-lac" }))]),
+    types: [["fl", "Fluvii"], ["lac", "Lacuri"]], tn: { fl: "un fluviu", lac: "un lac" },
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat: fluviu sau lac?",
+    setup: m => { m.mode(["rivers", "lakes"]); if (m.layers.lakes && m.layers.rivers) m.vp.insertBefore(m.layers.lakes, m.layers.rivers.nextSibling); } };
+
+  const named = (i, w) => i.label.toLowerCase().startsWith(w.slice(0, 5).toLowerCase()) ? i.label : w + " " + i.label;
+  S["fz-mix"] = { grp: "fizic", mix: true, label: "Amestecat: mări, peninsule, insule, strâmtori", map: "phys", kind: "mix", noun: "numele",
+    items: mixFix([...S["fz-mari"].items.map(i => ({ ...i, nm: i.label, k: "shape", t: "mare", src: "fz-mari" })), ...S["fz-pen"].items.map(i => ({ ...i, nm: named(i, "peninsula"), k: "shape", t: "pen", src: "fz-pen" })),
+      ...S["fz-ins"].items.map(i => ({ ...i, nm: named(i, "insula"), k: "shape", t: "ins", src: "fz-ins" })), ...S["fz-str"].items.map(i => ({ ...i, nm: named(i, "strâmtoarea"), k: "line", t: "str", src: "fz-str" }))]),
+    types: [["mare", "Mări, golfuri, oceane"], ["pen", "Peninsule"], ["ins", "Insule"], ["str", "Strâmtori"]], tn: { mare: "o mare", pen: "o peninsulă", ins: "o insulă", str: "o strâmtoare" },
+    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
+    setup: m => m.mode(["seas", "oceans", "pens", "isls", "straits"]) };
+
   Object.entries(S).forEach(([k, s]) => s.key = k);
   Sets.ALL = S;
   Sets.GROUPS = [["eu", "Europa politică"], ["ro", "România administrativă"], ["ape", "Ape"], ["fizic", "Insule, peninsule, mări"]];
@@ -84,7 +128,7 @@ const Sets = {};
 
   /* nume normalizat pentru „harta oarbă” */
   Sets.norm = s => String(s).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[ßẞ]/g, "ss")
-    .replace(/^(judetul|municipiul|marea|peninsula|insula|insulele|stramtoarea|str\.|lacul|golful|oceanul|raul|fluviul|p\.|m\.|bratul)\s+/, "").replace(/[^a-z]/g, "");
+    .replace(/^(judetul|orasul|tara|capitala|municipiul|marea|peninsula|insula|insulele|stramtoarea|str\.|lacul|golful|oceanul|raul|fluviul|p\.|m\.|bratul)\s+/, "").replace(/[^a-z]/g, "");
   const ALT = { "Ron (Rhône)": ["ron", "rhone"], "Bug (de Sud)": ["bug"], "Geneva (Leman)": ["geneva", "leman"], "Boden (Constanța)": ["boden", "constanta"], "Marea Mânecii": ["manecii", "manecii", "canalulmanecii"], "Federația Rusă": ["rusia", "federatiarusa"], "Regatul Unit": ["regatulunit", "mareabritanie", "anglia"], "Republica Moldova": ["moldova", "republicamoldova"], "Vatican (Sfântul Scaun)": ["vatican", "sfantulscaun"], "Bosnia și Herțegovina": ["bosnia", "bosniasiherzegovina", "bosniaherzegovina", "bosniasihertegovina", "bosniahertegovina"], "Cehia": ["cehia", "republicaceha"], "Macedonia de Nord": ["macedonia", "macedoniadenord"], "Olanda": ["olanda", "tarilede jos", "nederland"], "Peninsula Italică": ["italica", "apenina"], "Dunărea": ["dunare", "dunarea"] };
   Sets.accept = (input, label) => {
     const a = Sets.norm(input); if (!a) return false;
