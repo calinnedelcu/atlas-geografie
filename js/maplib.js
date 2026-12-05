@@ -255,8 +255,20 @@ function buildRomaniaMap(host, opts = {}) {
   m.countyLabels = (fn, size = 13) => { M.counties.forEach(c => m.addLabel(c.id, fn(c.id), c.cx, c.cy, c.id === "B" || c.id === "IF" ? 9 : size, 10, "cl")); m.relayout(); };
   m.seatLabels = () => { M.caps.forEach(c => { const k = GEO.KMAP[c.id]; m.addLabel("seat:" + c.id, k.seat, c.x, c.y - 11, 10.5, 5, "capl"); }); m.relayout(); };
   m.data = M; m.baseFill = id => _roCol[id];
+  /* relief (imagine sub județe, decupată după contur); județele rămân doar contururi */
+  m.relief = on => {
+    if (on && !m._rel) {
+      const cid = "roclip" + (++_clipN), cp = el("clipPath", { id: cid }, m.svg.querySelector("defs"));
+      el("path", { d: M.counties.map(c => c.d).join("") }, cp);
+      m._rel = el("g", { class: "L-rrelief" }); m.vp.insertBefore(m._rel, m.layers.units);
+      el("image", { href: "data/relief-ro.jpg?v=1", x: 0, y: 0, width: M.W, height: M.H, preserveAspectRatio: "none", "clip-path": `url(#${cid})` }, m._rel);
+    }
+    if (m._rel) m._rel.style.display = on ? "" : "none";
+    m.host.classList.toggle("relief-on", !!on);
+  };
   return m;
 }
+let _clipN = 0;
 /* harta fizică: oceane, mări, uscat, lacuri, fluvii, peninsule, insule, strâmtori */
 const SEA_TONES = ["#8ec5ea", "#a9d6f2", "#7fb8e3", "#b7def4", "#97c9ec", "#71b0df", "#a2cdee", "#86bfe6"];
 function buildPhysMap(host, opts = {}) {
