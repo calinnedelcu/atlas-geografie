@@ -41,9 +41,14 @@ const Sets = {};
     ask: i => `Unde este râul <b>${i.label}</b>?`, q: "Ce râu este marcat?",
     setup: m => { m.show("caps", false); m.host.classList.add("rivers-mode"); const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id)); m.items.forEach((it, id) => { if (id.startsWith("r:") && !core.has(id) && id !== "r:Dunăre" && id !== "r:Tisa") it.groups.forEach(g => g.style.display = "none"); }); } };
   S["eu-fl"] = { grp: "ape", label: "Fluviile Europei", icon: "🌊", map: "phys", kind: "line", noun: "fluviul",
-    items: GEO.EU_RIVERS.filter(r => P.rivers.find(x => x.id === r.id)).map(r => ({ id: "rv:" + r.id, label: r.n, info: `<h3>${r.n}</h3><div class="muted">Se varsă în: <b>${r.sea}</b></div><p class="small">${r.note}</p>` })),
+    items: GEO.EU_RIVERS.filter(r => P.rivers.find(x => x.id === r.id)).map(r => { const bz = GEO.FL_BAZ_OF[r.id], b = GEO.FL_BAZ[bz.k], mates = b.ids.filter(x => x !== r.id).map(x => GEO.ERMAP[x].n);
+      return { id: "rv:" + r.id, label: r.n, info: `<h3>${r.n}</h3><div class="muted">Se varsă în: <b>${r.sea}</b></div><p class="small">${r.note}</p><p class="small bzline">Grupa <b>${b.n}</b>, împreună cu ${mates.join(", ")}. ${b.w}.</p>` }; }),
     ask: i => `Unde este fluviul <b>${i.label}</b>?`, q: "Ce fluviu este marcat?",
+    /* învățate pe grupe: bazinul în care se varsă */
+    grpOf: id => (GEO.FL_BAZ_OF[id.replace(/^rv:/, "")] || { k: 99 }).k, grpPos: id => (GEO.FL_BAZ_OF[id.replace(/^rv:/, "")] || { j: 0 }).j,
+    grpName: k => GEO.FL_BAZ[k] && GEO.FL_BAZ[k].n, grpIds: k => GEO.FL_BAZ[k].ids.map(x => "rv:" + x),
     setup: m => m.mode(["rivers"]) };
+  S["eu-fl"].presets = GEO.FL_BAZ.map(b => [b.n, b.ids.map(x => "rv:" + x)]);
   S["eu-lac"] = { grp: "ape", label: "Lacurile mari", icon: "💧", map: "phys", kind: "shape", noun: "lacul",
     items: GEO.LAKES.filter(l => P.lakes.find(x => x.id === l.id)).map(l => ({ id: "l:" + l.id, label: l.n, info: `<h3>Lacul ${l.n}</h3><div class="muted">Tip: <b>${l.type}</b></div><p class="small">${l.x}</p>` })),
     ask: i => `Unde este lacul <b>${i.label}</b>?`, q: "Ce lac este marcat?",

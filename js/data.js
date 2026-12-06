@@ -234,6 +234,17 @@ GEO.EU_RIVERS = [
  {id:"Bug",n:"Bug (de Sud)",sea:"Marea Neagră",len:0,note:"Se varsă în Marea Neagră."}
 ];
 GEO.ERMAP={};GEO.EU_RIVERS.forEach(r=>GEO.ERMAP[r.id]=r);
+/* fluviile pe bazine (unde se varsă), în ordinea unui tur al Europei: din Spania pe Atlantic spre nord, apoi est și înapoi pe la Mediterana */
+GEO.FL_BAZ = [
+ {n:"Oceanul Atlantic", w:"Peninsula Iberică (Guadalquivir, Tajo, Duero) și vestul Franței (Garonne, Loara)", ids:["Guadalquivir","Tajo","Duero","Garonne","Loara"]},
+ {n:"Marea Mânecii și Marea Nordului", w:"Franța (Sena), Marea Britanie (Tamisa), Germania (Rin, Elba)", ids:["Sena","Tamisa","Rin","Elba"]},
+ {n:"Marea Baltică", w:"Polonia (Odra, Vistula), Lituania (Neman)", ids:["Odra","Vistula","Neman"]},
+ {n:"Oceanul Arctic", w:"Nordul Rusiei: Dvina de Nord și Mezen în Marea Albă, Pechora în Marea Barents", ids:["Dvina de Nord","Mezen","Pechora"]},
+ {n:"Marea Caspică", w:"Rusia (Volga) și Kazahstan (Ural)", ids:["Volga","Ural"]},
+ {n:"Marea Neagră", w:"România (Dunărea), Moldova și Ucraina (Nistru), Ucraina (Bug, Nipru), Rusia (Don, prin Marea Azov)", ids:["Dunăre","Nistru","Bug","Nipru","Don"]},
+ {n:"Marea Mediterană", w:"Spania (Ebro), Franța (Ron), Italia (Tibru; Pad, în Marea Adriatică)", ids:["Ebro","Ron","Tibru","Pad"]}
+];
+GEO.FL_BAZ_OF={};GEO.FL_BAZ.forEach((b,k)=>b.ids.forEach((id,j)=>GEO.FL_BAZ_OF[id]={k,j}));
 GEO.EU_SEAS_OF_MOUTH = ["Marea Caspică","Marea Neagră","Marea Barents","Marea Nordului","Marea Baltică","Oceanul Atlantic","Marea Albă","Marea Azov","Marea Mânecii","Marea Mediterană","Marea Adriatică"];
 
 GEO.LAKES = [

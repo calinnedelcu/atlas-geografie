@@ -110,7 +110,8 @@ Games.groups = function (set) {
     ["Regiuni de dezvoltare", Object.entries(GEO.DEV).map(([k, r]) => [r.n, its.filter(i => GEO.KMAP[cid(i)].dev === k).map(i => i.id)])]];
   if (set.key === "eu-tari" || set.key === "eu-cap") return [
     ["Regiuni ale Europei", Object.entries(GEO.REG_EU).map(([k, r]) => [r.n, its.filter(i => i.reg === k).map(i => i.id)])]];
-  if (set.key === "ro-riv") { const g = [...new Set(GEO.RO_RIVERS.filter(r => r.core && r.grp !== "—").map(r => r.grp))];
+  if (set.grpOf) return [["Grupe: unde se varsă", GEO.FL_BAZ.map((b, k) => [b.n, set.grpIds(k).filter(id => its.some(i => i.id === id))])]];
+  if (set.key === "ro-riv") { const g =[...new Set(GEO.RO_RIVERS.filter(r => r.core && r.grp !== "—").map(r => r.grp))];
     return [["Grupe de râuri", g.map(n => [n, its.filter(i => (GEO.RRMAP[i.id.slice(2)] || {}).grp === n).map(i => i.id)])]]; }
   return [];
 };
@@ -160,19 +161,30 @@ function focusItem(m, set, it, ctx = 1) {
 /* ---------- Învață ---------- */
 Games.learn = function (root, set) {
   const S = Games.shell(root, set, "invata"); let items = Games.pick(set, true), i = 0; $("#gsc", root).classList.add("hide");
+  /* temele cu grupe (fluviile) se învață grupă cu grupă, în ordinea turului */
+  if (set.grpOf) items.sort((a, b) => set.grpOf(a.id) - set.grpOf(b.id) || set.grpPos(a.id) - set.grpPos(b.id));
   const m = buildMap(set.map, $("#gmap", root), { tip: id => isCand(set, id) ? (set.kind === "region" ? null : nameIn(set, id)) : null, onClick: id => { const j = items.findIndex(x => x.id === id || (x.ids && x.ids.includes(id))); if (j >= 0) { i = j; show(); } } });
   set.setup(m); Games.tint(m, set); Games.markOff(m, set); Games.overlay(m, set, "invata");
   const show = () => {
-    const it = items[i]; m.clearCls("hl", "sel"); m.clearFx(); hl(m, set, it, "hl");
+    const it = items[i]; m.clearCls("hl", "sel", "grp"); m.clearFx(); hl(m, set, it, "hl");
     m.labels.filter(L => L.force).forEach(L => { L.force = false; }); m.clearLabels(); if (set.key === "eu-cap") m.countryLabels(); if (set.key === "ro-res") m.countyLabels(id => GEO.KMAP[id].n, 11);
-    const c = itemCenter(m, set, it); if (c) { const L = m.addLabel("_lbl", it.label, c[0], c[1] - (kindOf(set, it) === "dot" ? 16 : 0), 16, 999, "biglbl"); L.force = true; m.relayout(); }
+    /* la temele cu grupe: restul grupei se vede pe hartă, cu albastru și cu nume, ca să le legi între ele */
+    const g = set.grpOf ? set.grpOf(it.id) : -1, inG = g < 0 ? [] : items.filter(x => set.grpOf(x.id) === g), mates = inG.filter(x => x !== it);
+    mates.forEach(x => { m.cls(x.id, "grp"); const q = itemCenter(m, set, x); if (q) { const L = m.addLabel("_g" + x.id, x.label, q[0], q[1], 13, 500, "grplbl"); L.force = true; } });
+    const c = itemCenter(m, set, it); if (c) { const L = m.addLabel("_lbl", it.label, c[0], c[1] - (kindOf(set, it) === "dot" ? 16 : 0), 16, 999, "biglbl"); L.force = true; }
+    m.relayout();
     if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
-    focusItem(m, set, it, 1.6);
-    S.prog(i, items.length); S.ask(`Învață · ${i + 1} din ${items.length}`, `<b>${it.label}</b>`);
+    if (mates.length) m.focusMany(inG.map(x => x.id)); else focusItem(m, set, it, 1.6);
+    S.prog(i, items.length); S.ask(`Învață · ${i + 1} din ${items.length}`, `<b>${it.label}</b>${g >= 0 ? `<small class="qgrp">${set.grpName(g)} · ${inG.indexOf(it) + 1} din ${inG.length}</small>` : ""}`);
+    const gs = g < 0 ? [] : [...new Set(items.map(x => set.grpOf(x.id)))];
+    const grpCard = g < 0 ? "" : `<div class="pcard grpcard"><div class="lh">Grupe (unde se varsă)</div><div class="chips">${gs.map(k => `<button class="chip gjump${k === g ? " on" : ""}" data-g="${k}">${set.grpName(k)}<small>${items.filter(x => set.grpOf(x.id) === k).length}</small></button>`).join("")}</div>
+      <button class="btn sm red" id="pracg" style="margin-top:12px">Exersează doar grupa „${set.grpName(g)}”</button></div>`;
     S.panel.innerHTML = `<div class="pcard infocard">${it.info}</div>
       <div class="pcard"><div class="navrow"><button class="btn line" id="pv" ${i ? "" : "disabled"}>${icon("back")}Înapoi</button><span>${i + 1} din ${items.length}</span><button class="btn blue" id="nx">${i + 1 < items.length ? "Următorul" : "Gata"}${icon("skip")}</button></div>
-      <p class="help">Poți apăsa și direct pe hartă. Taste: săgeată stânga / dreapta.</p></div>
+      <p class="help">Poți apăsa și direct pe hartă. Taste: săgeată stânga / dreapta.</p></div>${grpCard}
       <div class="pcard panelc"><b>Te-ai uitat la toate?</b><p class="small muted" style="margin:.2em 0 .7em">Verifică-te imediat cu „Ce e colorat?”.</p><a class="btn sm red" href="#/jocuri/s/${set.key}/marcat">Testează-mă</a></div>`;
+    $$(".gjump", S.panel).forEach(b => b.onclick = () => { i = items.findIndex(x => set.grpOf(x.id) === +b.dataset.g); show(); });
+    const pg = $("#pracg", S.panel); if (pg) pg.onclick = () => { const full = Sets.ALL[set.key], keep = new Set(inG.map(x => x.id)); Games.setOff(full, new Set(full.items.filter(x => !keep.has(x.id)).map(x => x.id))); location.hash = `#/jocuri/s/${set.key}/infinit`; };
     $("#pv", S.panel).onclick = () => { if (i) { i--; show(); } };
     $("#nx", S.panel).onclick = () => { if (i + 1 < items.length) { i++; show(); } else location.hash = `#/jocuri/s/${set.key}/marcat`; };
   };
@@ -205,7 +217,9 @@ Games.srs = function (set) {
       const n = D.n, pool = ids.filter(id => !recent.includes(id)), seen = pool.filter(id => D.s[id]), fresh = pool.filter(id => !D.s[id]);
       const due = seen.filter(id => D.s[id].d <= n).sort((a, b) => D.s[a].b - D.s[b].b || D.s[a].d - D.s[b].d);
       const canNew = fresh.length && ids.filter(x => D.s[x] && D.s[x].b < 2).length < LEARN;
-      let id = canNew && (sinceNew >= 2 || !due.length) ? fresh[Math.floor(Math.random() * fresh.length)] : due[0];
+      /* la temele cu grupe (fluviile), cele noi vin grupă cu grupă, în ordinea turului */
+      let fr = fresh; if (set.grpOf && fr.length) { const g0 = Math.min(...fr.map(set.grpOf)); fr = fr.filter(x => set.grpOf(x) === g0); }
+      let id = canNew && (sinceNew >= 2 || !due.length) ? fr[Math.floor(Math.random() * fr.length)] : due[0];
       if (!id) id = (seen.length ? seen.sort((a, b) => D.s[a].d - D.s[b].d) : pool)[0] || ids[0];
       sinceNew = D.s[id] ? sinceNew + 1 : 0; recent.push(id); recent = recent.slice(-Math.min(2, ids.length - 1));
       return set.items.find(i => i.id === id);
@@ -462,7 +476,7 @@ Games.picker = function (root, set) {
       <div class="pcard"><div class="pickhead"><b id="pn"></b><span id="pt"></span></div>
         <div class="acts3"><button class="btn sm line" data-a="all">Toate</button><button class="btn sm line" data-a="none">Niciunul</button><button class="btn sm line" data-a="inv">Inversează</button></div>
         <button class="btn blue wide" id="go" style="margin-top:12px">${from ? "Joacă cu cele alese" : "Gata"}</button><p class="small pickwarn hide" id="pw">Alege cel puțin unul.</p></div>
-      ${set.presets ? `<div class="pcard"><div class="lh">Alegere rapidă</div><div class="presets">${set.presets.map(([l, ids], k) => `<button class="btn sm line pre" data-p="${k}"><span>${l}</span><em>${ids.length}</em></button>`).join("")}</div></div>` : ""}
+      ${set.presets && !set.grpOf ? `<div class="pcard"><div class="lh">Alegere rapidă</div><div class="presets">${set.presets.map(([l, ids], k) => `<button class="btn sm line pre" data-p="${k}"><span>${l}</span><em>${ids.length}</em></button>`).join("")}</div></div>` : ""}
       ${groups.map(([t, gs], gi) => `<div class="pcard"><div class="lh">${t}</div><p class="help">Apeși o dată: le pui pe toate. Încă o dată: le scoți. Ca să rămână doar o regiune, apasă întâi „Niciunul”.</p><div class="chips">${gs.map(([gl, ids], k) => `<button class="chip gch" data-g="${gi}.${k}">${gl}<small></small></button>`).join("")}</div></div>`).join("")}
       <div class="pcard"><div class="lh">Toate ${pl(set, true)}</div><div class="chips">${sorted.map(i => `<button class="chip ich" data-id="${esc(i.id)}">${i.label}</button>`).join("")}</div></div>
     </aside></div></div>`;
