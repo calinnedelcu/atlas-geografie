@@ -79,6 +79,8 @@ class GeoMap {
     const sorted = this.labels.slice().sort((a, b) => b.prio - a.prio);
     for (const L of sorted) {
       const fs = L.size * s; L.t.style.fontSize = fs + "px";
+      /* etichetă deasupra unei forme mici (insule mici), ca să nu o acopere */
+      if (L.top != null) { L.y = L.top - fs * 0.75; L.t.setAttribute("y", L.y); }
       if (L.force) { L.t.style.display = ""; continue; }
       const w = L.text.length * fs * L.cw + 5 * s, h = fs * 1.15;
       const b = [L.x - w / 2, L.y - h / 2, L.x + w / 2, L.y + h / 2];

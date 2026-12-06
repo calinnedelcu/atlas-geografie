@@ -171,7 +171,7 @@ Games.learn = function (root, set) {
     /* la temele cu grupe: restul grupei se vede pe hartă, cu albastru și cu nume, ca să le legi între ele */
     const g = set.grpOf ? set.grpOf(it.id) : -1, inG = g < 0 ? [] : items.filter(x => set.grpOf(x.id) === g), mates = inG.filter(x => x !== it);
     mates.forEach(x => { m.cls(x.id, "grp"); const q = itemCenter(m, set, x); if (q) { const L = m.addLabel("_g" + x.id, x.label, q[0], q[1], 13, 500, "grplbl"); L.force = true; } });
-    const c = itemCenter(m, set, it); if (c) { const L = m.addLabel("_lbl", it.label, c[0], c[1] - (kindOf(set, it) === "dot" ? 16 : 0), 16, 999, "biglbl"); L.force = true; }
+    const c = itemCenter(m, set, it); if (c) { const L = m.addLabel("_lbl", it.label, c[0], c[1] - (kindOf(set, it) === "dot" ? 16 : 0), 16, 999, "biglbl"); L.force = true; const bb = kindOf(set, it) === "shape" && m.bbox(it.id); if (bb && bb.x1 - bb.x0 < 40 && bb.y1 - bb.y0 < 40) L.top = bb.y0; }
     m.relayout();
     if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
     if (mates.length) m.focusMany(inG.map(x => x.id)); else focusItem(m, set, it, 1.6);
