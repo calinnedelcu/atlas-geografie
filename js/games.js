@@ -5,7 +5,7 @@ Games.MODES = [
   ["arata", "arata", "Arată pe hartă", "Primești un nume și apeși unde e. Ai 2 încercări și un indiciu."],
   ["marcat", "marcat", "Ce e colorat?", "Un element se aprinde pe hartă; alegi numele dintre variante (de la 2 la 8)."],
   ["oarba", "oarba", "Harta oarbă", "Ca la test: pe hartă sunt numere, tu scrii numele fiecăruia."],
-  ["infinit", "infinit", "Infinit", "Joci cât vrei, fără final. Ce greșești revine des, ce știi apare tot mai rar."]
+  ["infinit", "infinit", "Infinit", "Joci cât vrei, fără final, cu „Arată pe hartă”, „Ce e colorat?” sau amândouă. Ce greșești revine des, ce știi apare tot mai rar."]
 ];
 const modeName = m => (Games.MODES.find(x => x[0] === m) || [0, 0, m])[2];
 const SHORT = { invata: "Învață", arata: "Arată", marcat: "Colorat", oarba: "Oarbă", infinit: "Infinit" };
@@ -230,7 +230,8 @@ Games.srs = function (set) {
 Games.play = function (root, set, mode) {
   const INF = mode === "infinit", srs = INF ? Games.srs(set) : null;
   const S = Games.shell(root, set, mode); let items = INF ? [] : Games.pick(set), i = INF ? -1 : 0, score = 0, tries = 0, hintUsed = false, locked = false, last = null, stopped = false; const log = []; const t0 = Date.now();
-  /* la „Infinit” felul întrebării se alege la fiecare element: „Ce e colorat?” cât încă îl înveți, „Arată pe hartă” după ce îl știi */
+  /* la „Infinit” alegi felul întrebărilor (ținut minte): Arată, Colorat sau Ambele = „Ce e colorat?” cât încă înveți elementul, „Arată pe hartă” după ce îl știi */
+  const iq = () => ({ arata: 1, marcat: 1 })[Store.opts().iq] ? Store.opts().iq : "mix";
   let qm = INF ? "marcat" : mode;
   const m = buildMap(set.map, $("#gmap", root), {
     hoverable: id => qm === "arata" && !stopped && isCand(set, id),
@@ -244,11 +245,11 @@ Games.play = function (root, set, mode) {
     tries = 0; hintUsed = false; locked = false; const it = cur();
     m.clearCls("hl", "ok", "bad", "rev", "sel", "flash"); m.clearFx(); m.labels.filter(L => L.id === "_lbl" || L.id === "_bad").forEach(L => L.t.remove()); m.labels = m.labels.filter(L => L.id !== "_lbl" && L.id !== "_bad");
     let tag = "";
-    if (INF) { const e = srs.get(it.id); qm = e && e.b >= 2 ? "arata" : "marcat"; srsBar(); tag = srsTag(e); }
+    if (INF) { const e = srs.get(it.id); qm = iq() !== "mix" ? iq() : e && e.b >= 2 ? "arata" : "marcat"; srsBar(); tag = srsTag(e); }
     else S.prog(i, items.length);
     if (qm === "arata") {
       S.ask("Arată pe hartă", set.ask(it), tag + triesHtml(2));
-      S.panel.innerHTML = `<div class="pcard"><div class="acts"><button class="btn line" id="hint">${icon("hint")}Indiciu</button><button class="btn line" id="skip">Nu știu</button></div><p class="help">Apasă pe hartă. Mărești cu rotița, cu două degete sau cu +. Tasta H dă indiciul.</p></div>${lastHtml()}${srsCard()}${logHtml()}`;
+      S.panel.innerHTML = `<div class="pcard"><div class="acts"><button class="btn line" id="hint">${icon("hint")}Indiciu</button><button class="btn line" id="skip">Nu știu</button></div><p class="help">Apasă pe hartă. Mărești cu rotița, cu două degete sau cu +. Tasta H dă indiciul.</p></div>${srsCard()}${lastHtml()}${logHtml()}`;
       $("#hint", S.panel).onclick = hint; $("#skip", S.panel).onclick = () => reveal(false, "Nicio problemă, uite unde este.");
       if (m.k > 1.01 && set.map !== "phys") m.reset(true);
     } else {
@@ -281,10 +282,18 @@ Games.play = function (root, set, mode) {
   }
   function srsCard() {
     if (!INF) return ""; const c = srs.counts(), n = log.length, ok = log.filter(l => l.ok).length;
-    return `<div class="pcard srscard"><div class="srsleg"><span><i class="ok"></i>Știute <b>${c.ok}</b></span><span><i class="mid"></i>În lucru <b>${c.mid}</b></span><span><i class="bad"></i>De reluat <b>${c.bad}</b></span>${c.fresh ? `<span><i></i>Noi <b>${c.fresh}</b></span>` : ""}</div>
+    const t = iq();
+    return `<div class="pcard srscard"><div class="nvrow iqrow"><span>Întrebări</span><div class="seg iqseg">${[["arata", "Arată"], ["marcat", "Colorat"], ["mix", "Ambele"]].map(([k, l]) => `<button data-q="${k}" class="${k === t ? "on" : ""}">${l}</button>`).join("")}</div></div>
+      ${t === "mix" ? `<p class="small muted iqhelp">„Ce e colorat?” cât încă înveți un element, „Arată pe hartă” după ce îl știi.</p>` : ""}<div class="srsleg"><span><i class="ok"></i>Știute <b>${c.ok}</b></span><span><i class="mid"></i>În lucru <b>${c.mid}</b></span><span><i class="bad"></i>De reluat <b>${c.bad}</b></span>${c.fresh ? `<span><i></i>Noi <b>${c.fresh}</b></span>` : ""}</div>
       <div class="srsfoot"><span>${n ? `Azi: ${ok} din ${n} corecte` : "Ce greșești revine după 3 întrebări."}</span><button class="btn sm line" id="stop">Oprește</button></div></div>`;
   }
-  S.panel.addEventListener("click", e => { if (e.target.closest("#stop")) stop(); });
+  S.panel.addEventListener("click", e => {
+    if (e.target.closest("#stop")) return stop();
+    const qb = e.target.closest(".iqseg button"); if (!qb || stopped) return;
+    Store.setOpts({ iq: qb.dataset.q });
+    if (!locked) ask(); /* întrebarea de acum se pune din nou, în felul ales */
+    else { $$(".iqseg button", S.panel).forEach(x => x.classList.toggle("on", x === qb)); S.toast("Se schimbă de la următoarea întrebare.", "info"); }
+  });
   function stop() {
     if (stopped) return; stopped = true; setKeys(null); m.host.classList.remove("playing");
     const n = log.length, ok = log.filter(l => l.ok).length, pct = n ? Math.round(ok / n * 100) : 0, c = srs.counts();

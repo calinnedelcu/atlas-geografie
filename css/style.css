@@ -540,6 +540,7 @@ a.mopt:hover{background:var(--blueL);color:var(--blue2)}
 /* „Ce e colorat?”: câte variante */
 .nvrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
 .nvrow > span{font-size:14px;font-weight:600;color:var(--ink2)}
+.iqseg{flex-wrap:nowrap} .iqseg button{min-height:30px;padding:0 11px;font-size:14px} .iqhelp{margin:-4px 0 10px;font-size:13px}
 .nvseg{flex-wrap:nowrap} .nvseg button{min-height:30px;min-width:30px;padding:0 8px;font-size:14px}
 @media(max-width:760px){.nvseg button{min-width:29px;padding:0 6px}}
 /* alegere rapidă (ex. reședințe cu alt nume decât județul) */
