@@ -203,6 +203,20 @@ GEO.DANUBE = [
  {id:"mij",n:"Sectorul mijlociu",f:"Bratislava – Baziaș",km:764,c:"#2f6fae",t:"Străbate Câmpia Panonică. Curs meandrat, pantă redusă, albie largă și brațe secundare.",af:"Tisa (din Carpați), Drava, Sava (din Alpi), Morava (din Dinaride)"},
  {id:"inf",n:"Sectorul inferior",f:"Baziaș – Marea Neagră",km:1075,c:"#174a7c",t:"Cel mai lung sector riveran al României. Debitul crește de la 5300 la 6500 m³/s.",af:"Jiu, Olt, Argeș, Ialomița, Siret, Prut"}
 ];
+/* afluenții din caiet care se văd pe harta Europei (s = sectorul: 0 superior, 1 mijlociu); cei din sectorul inferior sunt râuri ale României */
+GEO.DAN_AF = [
+ {id:"Iller",n:"Iller",s:0,from:"Alpi (Germania)",x:"Coboară din Alpii Allgäu, trece prin Kempten și se varsă în Dunăre la Ulm."},
+ {id:"Lech",n:"Lech",s:0,from:"Alpi (Austria)",x:"Izvorăște în Alpii austrieci, trece prin Augsburg și se varsă în Dunăre lângă Donauwörth."},
+ {id:"Isar",n:"Isar",s:0,from:"Alpi (Austria)",x:"Izvorăște în Alpii Tirolului, trece prin München și se varsă în Dunăre lângă Deggendorf."},
+ {id:"Inn",n:"Inn",s:0,from:"Alpi (Elveția)",x:"Izvorăște în Elveția, trece prin Innsbruck (Austria) și se varsă în Dunăre la Passau, la granița Germaniei cu Austria. E cel mai mare dintre afluenții alpini."},
+ {id:"Tisa",n:"Tisa",s:1,from:"Carpați",x:"Izvorăște din Carpații Ucrainei, curge pe granița cu România (la Sighetu Marmației), apoi prin Ungaria (Szeged) și Serbia; se varsă în Dunăre între Novi Sad și Belgrad. În ea se varsă Someșul, Crișurile și Mureșul."},
+ {id:"Drava",n:"Drava",s:1,from:"Alpi",x:"Izvorăște în Alpii italieni, trece prin Austria și Slovenia, apoi pe granița Croației cu Ungaria; se varsă în Dunăre lângă Osijek."},
+ {id:"Sava",n:"Sava",s:1,from:"Alpi",x:"Izvorăște în Alpii Iulieni (Slovenia), trece prin Zagreb, apoi pe granița Croației cu Bosnia; se varsă în Dunăre la Belgrad."},
+ {id:"Morava",n:"Morava",s:1,from:"Dinarici",x:"Râu din Serbia, format din Morava de Vest și Morava de Sud, care vin din munți; se varsă în Dunăre la est de Belgrad."}
+];
+GEO.DAFMAP={};GEO.DAN_AF.forEach(r=>GEO.DAFMAP[r.id]=r);
+/* toți afluenții din caiet, pe sectoare (pentru „Potrivește” și teste) */
+GEO.DAN_AF_ALL = [["Iller",0],["Lech",0],["Isar",0],["Inn",0],["Tisa",1],["Drava",1],["Sava",1],["Morava",1],["Jiu",2],["Olt",2],["Argeș",2],["Ialomița",2],["Siret",2],["Prut",2]];
 
 /* ---------- Ape: Europa ---------- */
 GEO.EU_RIVERS = [
@@ -257,7 +271,10 @@ GEO.LAKES = [
  {id:"Maggiore",n:"Maggiore",type:"glaciar montan",x:"Lac alpin la granița Italia–Elveția."},
  {id:"Garda",n:"Garda",type:"glaciar montan",x:"Cel mai mare lac din Italia."},
  {id:"Geneva",n:"Geneva (Leman)",type:"glaciar montan",x:"Între Elveția și Franța."},
- {id:"Constanța",n:"Boden (Constanța)",type:"glaciar montan",x:"Între Germania, Elveția și Austria, în Alpi."}
+ {id:"Constanța",n:"Boden (Constanța)",type:"glaciar montan",x:"Între Germania, Elveția și Austria, în Alpi."},
+ {id:"Ohrid",n:"Ohrid",type:"tectonic",x:"Pe granița Macedoniei de Nord cu Albania. S-a format într-o depresiune creată de falii."},
+ {id:"Prespa",n:"Prespa",type:"tectonic",x:"Chiar lângă Ohrid, la granița dintre Macedonia de Nord, Albania și Grecia."},
+ {id:"Bolsena",n:"Bolsena",type:"vulcanic",x:"În Italia, la nord de Roma, într-un crater vulcanic stins. Tot vulcanice, mai mici, lângă Roma: Albano și Nemi."}
 ];
 GEO.LAKE_TYPES = [
  {n:"Glaciare",c:"#8fb9e6",d:"Săpate sau barate de ghețari.",l:["De calotă: Ladoga, Onega, Vänern, Vättern, Mälaren; Finlanda – „Țara celor 1000 de lacuri”","Montane: Como, Maggiore, Garda, Geneva (Leman), Boden (Constanța) în Alpi; Bucura, Zănoaga, Bâlea în Carpați"]},

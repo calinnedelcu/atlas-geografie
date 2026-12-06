@@ -110,7 +110,7 @@ Games.groups = function (set) {
     ["Regiuni de dezvoltare", Object.entries(GEO.DEV).map(([k, r]) => [r.n, its.filter(i => GEO.KMAP[cid(i)].dev === k).map(i => i.id)])]];
   if (set.key === "eu-tari" || set.key === "eu-cap") return [
     ["Regiuni ale Europei", Object.entries(GEO.REG_EU).map(([k, r]) => [r.n, its.filter(i => i.reg === k).map(i => i.id)])]];
-  if (set.grpOf) return [["Grupe: unde se varsă", GEO.FL_BAZ.map((b, k) => [b.n, set.grpIds(k).filter(id => its.some(i => i.id === id))])]];
+  if (set.grpOf) { const ks = [...new Set(set.items.map(i => set.grpOf(i.id)))].sort((a, b) => a - b); return [[set.grpTitle || "Grupe", ks.map(k => [set.grpName(k), set.grpIds(k).filter(id => its.some(i => i.id === id))])]]; }
   if (set.key === "ro-riv") { const g =[...new Set(GEO.RO_RIVERS.filter(r => r.core && r.grp !== "—").map(r => r.grp))];
     return [["Grupe de râuri", g.map(n => [n, its.filter(i => (GEO.RRMAP[i.id.slice(2)] || {}).grp === n).map(i => i.id)])]]; }
   return [];
@@ -177,7 +177,7 @@ Games.learn = function (root, set) {
     if (mates.length) m.focusMany(inG.map(x => x.id)); else focusItem(m, set, it, 1.6);
     S.prog(i, items.length); S.ask(`Învață · ${i + 1} din ${items.length}`, `<b>${it.label}</b>${g >= 0 ? `<small class="qgrp">${set.grpName(g)} · ${inG.indexOf(it) + 1} din ${inG.length}</small>` : ""}`);
     const gs = g < 0 ? [] : [...new Set(items.map(x => set.grpOf(x.id)))];
-    const grpCard = g < 0 ? "" : `<div class="pcard grpcard"><div class="lh">Grupe (unde se varsă)</div><div class="chips">${gs.map(k => `<button class="chip gjump${k === g ? " on" : ""}" data-g="${k}">${set.grpName(k)}<small>${items.filter(x => set.grpOf(x.id) === k).length}</small></button>`).join("")}</div>
+    const grpCard = g < 0 ? "" : `<div class="pcard grpcard"><div class="lh">${set.grpTitle || "Grupe"}</div><div class="chips">${gs.map(k => `<button class="chip gjump${k === g ? " on" : ""}" data-g="${k}">${set.grpName(k)}<small>${items.filter(x => set.grpOf(x.id) === k).length}</small></button>`).join("")}</div>
       <button class="btn sm red" id="pracg" style="margin-top:12px">Exersează doar grupa „${set.grpName(g)}”</button></div>`;
     S.panel.innerHTML = `<div class="pcard infocard">${it.info}</div>
       <div class="pcard"><div class="navrow"><button class="btn line" id="pv" ${i ? "" : "disabled"}>${icon("back")}Înapoi</button><span>${i + 1} din ${items.length}</span><button class="btn blue" id="nx">${i + 1 < items.length ? "Următorul" : "Gata"}${icon("skip")}</button></div>
@@ -271,7 +271,7 @@ Games.play = function (root, set, mode) {
       hl(m, set, it, "hl"); const c = itemCenter(m, set, it);
       if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
       const b = set.kind === "region" ? null : m.bbox(it.id);
-      if (b && (b.x1 - b.x0) * (b.y1 - b.y0) < 900) focusItem(m, set, it, 2.2); else if (m.k > 1.01) m.reset(true);
+      if (m.home) m.reset(true); else if (b && (b.x1 - b.x0) * (b.y1 - b.y0) < 900) focusItem(m, set, it, 2.2); else if (m.k > 1.01) m.reset(true);
       renderOpts(it);
     }
   }

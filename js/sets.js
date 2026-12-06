@@ -7,6 +7,20 @@ const Sets = {};
     <p class="small"><b>Vecini:</b> ${c.nb.length ? c.nb.map(n => GEO.CMAP[n].n).join(", ") : "niciunul pe uscat"}</p>${c.ex.length ? `<ul class="factlist small">${c.ex.slice(0, 3).map(x => `<li>${x}</li>`).join("")}</ul>` : ""}`;
   const kInfo = k => `<h3>${k.id === "B" ? "Municipiul București" : "Județul " + k.n}</h3><div class="muted">Reședința: <b>${k.seat}</b></div><p class="small">${GEO.HIST[k.hist].n} · regiunea ${GEO.DEV[k.dev].n}</p>${k.x ? `<p class="small">${k.x}</p>` : ""}`;
   const physNote = n => GEO.PHYS_NOTE[n] ? `<p class="small">${GEO.PHYS_NOTE[n]}</p>` : "";
+  /* harta fizică: râurile care nu țin de tema curentă nu se desenează deloc (altfel apar râuri pe care nu le poți învăța) */
+  const onlyRivers = (m, keep) => m.items.forEach((it, id) => { if (id.startsWith("rv:") && !keep.has(id)) it.groups.forEach(g => g.style.display = "none"); });
+  /* harta râurilor României: Dunărea și Tisa sunt repere (în ele se varsă râurile), cu nume, nu se apasă pe ele */
+  const roCtx = m => { const pts = id => { const it = m.items.get(id); const o = []; if (it && it.paths[0]) it.paths[0].getAttribute("d").replace(/(-?[\d.]+),(-?[\d.]+)/g, (s, x, y) => { o.push([+x, +y]); }); return o; };
+    ["r:Dunăre", "r:Tisa"].forEach(id => { const it = m.items.get(id); if (it) it.groups.forEach(g => g.classList.add("ctxriv")); });
+    const d = pts("r:Dunăre"); if (d.length) { const p = d.reduce((b, q) => q[1] > b[1] ? q : b); m.addLabel("r:Dunăre", "Dunărea", p[0], p[1] + 11, 13, 300, "rivl ctxl").keep = true; }
+    const t = pts("r:Tisa"); if (t.length) { const p = t.reduce((b, q) => q[1] < b[1] ? q : b); m.addLabel("r:Tisa", "Tisa", p[0], p[1] - 10, 12, 300, "rivl ctxl").keep = true; } };
+  /* Dunărea ca reper la afluenți: altă culoare, nu se apasă, cu nume în două locuri (lângă afluenții alpini și deasupra cursului dintre Viena și Budapesta, unde nu e niciun afluent) */
+  const danubeCtx = m => { const it = m.items.get("rv:Dunăre"); if (!it) return; it.groups.forEach(g => g.classList.add("ctxriv"));
+    const pts = d => { const o = []; String(d || "").replace(/(-?[\d.]+),(-?[\d.]+)/g, (s, x, y) => { o.push([+x, +y]); }); return o; };
+    const dp = pts(it.paths[0] && it.paths[0].getAttribute("d")); if (!dp.length) return;
+    const near = (tx, ty) => dp.reduce((b, p) => (p[0] - tx) ** 2 + (p[1] - ty) ** 2 < (b[0] - tx) ** 2 + (b[1] - ty) ** 2 ? p : b, dp[0]);
+    const cap = id => (window.MAP_EU.caps || []).find(c => c.id === id), aut = cap("AUT"), bud = cap("HUN"); if (aut && bud) { const p = near((aut.x + bud.x) / 2, (aut.y + bud.y) / 2); m.addLabel("rv:Dunăre", "Dunărea", p[0], p[1] - 9, 13, 300, "rivl ctxl").keep = true; }
+    const isar = m.items.get("rv:Isar"), ip = isar ? pts(isar.paths[0].getAttribute("d")) : []; if (ip.length) { const top = ip.reduce((b, p) => p[1] < b[1] ? p : b), p = near(top[0] - 14, top[1]); m.addLabel("rv:Dunăre", "Dunărea", p[0], p[1] - 9, 12, 300, "rivl ctxl").keep = true; } };
 
   S["eu-tari"] = { grp: "eu", label: "Țările Europei", icon: "🗺️", map: "eu", kind: "shape", noun: "țara",
     items: GEO.COUNTRIES.map(c => ({ id: c.id, label: c.n, reg: c.reg, info: cInfo(c) })),
@@ -17,7 +31,7 @@ const Sets = {};
     ask: i => `Unde este capitala <b>${i.label}</b>?`, q: "Ce capitală este marcată?",
     setup: m => { m.show("micro", false); m.show("ovl", false); m.countryLabels(); } };
   S["eu-terr"] = { grp: "eu", label: "Teritorii speciale", icon: "🏳️", map: "eu", kind: "shape", noun: "teritoriul",
-    items: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => ({ id: t.id, label: t.n, info: `<h3>${t.n}</h3><div class="muted">${t.k} · aparține: <b>${t.of}</b></div><p class="small">${t.x}</p>` })),
+    items: GEO.TERRITORIES.map(t => ({ id: t.id, label: t.n, info: `<h3>${t.n}</h3><div class="muted">${t.id === "CYN" ? `${t.k} · nume oficial: <b>${t.of}</b>` : `${t.k} · aparține: <b>${t.of}</b>`}</div><p class="small">${t.x}</p>` })),
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce teritoriu special este marcat?",
     setup: m => { m.show("caps", false); m.host.classList.add("terr-mode"); } };
   S["ro-jud"] = { grp: "ro", label: "Județele", icon: "🧩", map: "ro", kind: "shape", noun: "județul",
@@ -39,17 +53,29 @@ const Sets = {};
   S["ro-riv"] = { grp: "ape", label: "Râurile României", icon: "〰️", map: "ro", kind: "line", noun: "râul",
     items: GEO.RO_RIVERS.filter(r => r.core).map(r => ({ id: "r:" + r.id, label: r.n, info: `<h3>Râul ${r.n}</h3><div class="muted">Se varsă în: <b>${r.into}</b></div><p class="small">Grupa: ${r.grp}</p>` })),
     ask: i => `Unde este râul <b>${i.label}</b>?`, q: "Ce râu este marcat?",
-    setup: m => { m.show("caps", false); m.host.classList.add("rivers-mode"); const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id)); m.items.forEach((it, id) => { if (id.startsWith("r:") && !core.has(id) && id !== "r:Dunăre" && id !== "r:Tisa") it.groups.forEach(g => g.style.display = "none"); }); } };
+    setup: m => { m.show("caps", false); m.host.classList.add("rivers-mode"); const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id)); m.items.forEach((it, id) => { if (id.startsWith("r:") && !core.has(id) && id !== "r:Dunăre" && id !== "r:Tisa") it.groups.forEach(g => g.style.display = "none"); }); roCtx(m); } };
   S["eu-fl"] = { grp: "ape", label: "Fluviile Europei", icon: "🌊", map: "phys", kind: "line", noun: "fluviul",
     items: GEO.EU_RIVERS.filter(r => P.rivers.find(x => x.id === r.id)).map(r => { const bz = GEO.FL_BAZ_OF[r.id], b = GEO.FL_BAZ[bz.k], mates = b.ids.filter(x => x !== r.id).map(x => GEO.ERMAP[x].n);
       return { id: "rv:" + r.id, label: r.n, info: `<h3>${r.n}</h3><div class="muted">Se varsă în: <b>${r.sea}</b></div><p class="small">${r.note}</p><p class="small bzline">Grupa <b>${b.n}</b>, împreună cu ${mates.join(", ")}. ${b.w}.</p>` }; }),
     ask: i => `Unde este fluviul <b>${i.label}</b>?`, q: "Ce fluviu este marcat?",
     /* învățate pe grupe: bazinul în care se varsă */
     grpOf: id => (GEO.FL_BAZ_OF[id.replace(/^rv:/, "")] || { k: 99 }).k, grpPos: id => (GEO.FL_BAZ_OF[id.replace(/^rv:/, "")] || { j: 0 }).j,
-    grpName: k => GEO.FL_BAZ[k] && GEO.FL_BAZ[k].n, grpIds: k => GEO.FL_BAZ[k].ids.map(x => "rv:" + x),
-    setup: m => m.mode(["rivers"]) };
+    grpTitle: "Grupe: unde se varsă", grpName: k => GEO.FL_BAZ[k] && GEO.FL_BAZ[k].n, grpIds: k => GEO.FL_BAZ[k].ids.map(x => "rv:" + x),
+    setup: m => { m.mode(["rivers"]); onlyRivers(m, new Set(GEO.EU_RIVERS.map(r => "rv:" + r.id))); } };
   S["eu-fl"].presets = GEO.FL_BAZ.map(b => [b.n, b.ids.map(x => "rv:" + x)]);
-  S["eu-lac"] = { grp: "ape", label: "Lacurile mari", icon: "💧", map: "phys", kind: "shape", noun: "lacul",
+  /* afluenții Dunării: pe hartă se văd doar ei și Dunărea (cu nume, nu se apasă pe ea) */
+  const SECT = ["Sectorul superior", "Sectorul mijlociu"];
+  S["dun-af"] = { grp: "ape", label: "Afluenții Dunării", icon: "〰️", map: "phys", kind: "line", noun: "râul",
+    items: GEO.DAN_AF.filter(r => P.rivers.find(x => x.id === r.id)).map(r => { const D = GEO.DANUBE[r.s], mates = GEO.DAN_AF.filter(x => x.s === r.s && x.id !== r.id).map(x => x.n);
+      return { id: "rv:" + r.id, label: r.n, info: `<h3>${r.n}</h3><div class="muted">Afluent al Dunării în <b>${D.n.toLowerCase()}</b> (${D.f.replace(/ \(.*\)/, "")})${r.s === 0 ? ", unde afluenții sunt alpini" : ""} · vine din ${r.from}</div><p class="small">${r.x}</p><p class="small bzline">În același sector: ${mates.join(", ")}.</p>` }; }),
+    ask: i => `Unde este râul <b>${i.label}</b>?`, q: "Ce afluent al Dunării este marcat?",
+    grpOf: id => (GEO.DAFMAP[id.replace(/^rv:/, "")] || { s: 99 }).s, grpPos: id => GEO.DAN_AF.findIndex(r => "rv:" + r.id === id),
+    grpTitle: "Pe sectoare", grpName: k => SECT[k], grpIds: k => GEO.DAN_AF.filter(r => r.s === k).map(r => "rv:" + r.id),
+    setup: m => { const ids = [...GEO.DAN_AF.map(r => "rv:" + r.id), "rv:Dunăre"]; m.mode(["rivers"]); onlyRivers(m, new Set(ids)); danubeCtx(m);
+      /* harta pornește pe bazinul Dunării, iar „Toată harta” se întoarce tot aici, nu la toată Europa */
+      m.home = ids; m.reset = anim => m.focusMany(ids, !anim); m.focusMany(ids, true); } };
+  S["dun-af"].presets = SECT.map((n, k) => [n, S["dun-af"].grpIds(k)]);
+  S["eu-lac"] = { grp: "ape", label: "Lacurile Europei", icon: "💧", map: "phys", kind: "shape", noun: "lacul",
     items: GEO.LAKES.filter(l => P.lakes.find(x => x.id === l.id)).map(l => ({ id: "l:" + l.id, label: l.n, info: `<h3>Lacul ${l.n}</h3><div class="muted">Tip: <b>${l.type}</b></div><p class="small">${l.x}</p>` })),
     ask: i => `Unde este lacul <b>${i.label}</b>?`, q: "Ce lac este marcat?",
     setup: m => m.mode(["lakes"]) };
@@ -99,9 +125,9 @@ const Sets = {};
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => { m.show("ovl", false); m.host.classList.add("mix-eu"); const keep = new Set(euMix.map(i => i.id)); hideDots(m, keep, id => id.startsWith("cap:")); hideDots(m, new Set([...TINY].filter(id => keep.has(id))), id => !id.startsWith("cap:")); } };
 
-  S["ape-mix"] = { grp: "ape", mix: true, label: "Amestecat: fluvii + lacuri", map: "phys", kind: "mix", noun: "numele",
-    items: mixFix([...S["eu-fl"].items.map(i => ({ ...i, nm: "fluviul " + i.label, k: "line", t: "fl", src: "eu-fl" })), ...S["eu-lac"].items.map(i => ({ ...i, nm: "lacul " + i.label, k: "shape", t: "lac", src: "eu-lac" }))]),
-    types: [["fl", "Fluvii"], ["lac", "Lacuri"]], tn: { fl: "un fluviu", lac: "un lac" },
+  S["ape-mix"] = { grp: "ape", mix: true, label: "Amestecat: fluvii, afluenți, lacuri", map: "phys", kind: "mix", noun: "numele",
+    items: mixFix([...S["eu-fl"].items.map(i => ({ ...i, nm: "fluviul " + i.label, k: "line", t: "fl", src: "eu-fl" })), ...S["dun-af"].items.map(i => ({ ...i, nm: "râul " + i.label, k: "line", t: "af", src: "dun-af" })), ...S["eu-lac"].items.map(i => ({ ...i, nm: "lacul " + i.label, k: "shape", t: "lac", src: "eu-lac" }))]),
+    types: [["fl", "Fluvii"], ["af", "Afluenții Dunării"], ["lac", "Lacuri"]], tn: { fl: "un fluviu", af: "un afluent al Dunării", lac: "un lac" },
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => { m.mode(["rivers", "lakes"]); if (m.layers.lakes && m.layers.rivers) m.vp.insertBefore(m.layers.lakes, m.layers.rivers.nextSibling); } };
 
@@ -126,14 +152,16 @@ const Sets = {};
   /* potriviri */
   Sets.MATCH = {
     "tari-cap": { label: "Țară ↔ capitală", grp: "eu", pairs: GEO.COUNTRIES.map(c => [GEO.flag(c.id) + " " + c.n, c.cap]) },
-    "terr": { label: "Teritoriu ↔ cui aparține", grp: "eu", pairs: GEO.TERRITORIES.filter(t => t.id !== "CYN").map(t => [t.n, t.of]) },
+    "terr": { label: "Teritoriu ↔ cui aparține", grp: "eu", pairs: GEO.TERRITORIES.map(t => [t.n, t.id === "CYN" ? "Cipru de drept; controlat de Turcia" : t.of]) },
     "gov": { label: "Stat ↔ formă de guvernământ", grp: "eu", pairs: GEO.COUNTRIES.filter(c => ["BEL", "NLD", "ESP", "NOR", "SWE", "DNK", "GBR", "LUX", "FRA", "DEU", "ITA", "ROU", "POL", "PRT", "CHE", "GRC", "AND", "MCO", "LIE", "VAT"].includes(c.id)).map(c => [c.n, c.gov === "M" ? "monarhie" : "republică"]) },
     "jud-res": { label: "Județ ↔ reședință", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B").map(k => [k.n, k.seat]) },
     "jud-res-d": { label: "Județ ↔ reședință (doar nume diferite)", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "IF" && k.id !== "B" && k.seat !== k.n).map(k => [k.n, k.seat]) },
     "jud-dev": { label: "Județ ↔ regiune de dezvoltare", grp: "ro", pairs: GEO.COUNTIES.filter(k => k.id !== "B").map(k => [k.n, GEO.DEV[k.dev].n]) },
     "riu-ro": { label: "Râu ↔ în ce se varsă", grp: "ape", pairs: GEO.RO_RIVERS.filter(r => r.core).map(r => [r.n, r.into]) },
     "riu-eu": { label: "Fluviu ↔ mare de vărsare", grp: "ape", pairs: GEO.EU_RIVERS.map(r => [r.n, r.sea]) },
-    "lac": { label: "Lac ↔ tip de lac", grp: "ape", pairs: [["Ladoga", "glaciar"], ["Vänern", "glaciar"], ["Bâlea", "glaciar"], ["Como", "glaciar"], ["Ohrid", "tectonic"], ["Prespa", "tectonic"], ["Sfânta Ana", "vulcanic"], ["Bolsena", "vulcanic"], ["Plitvice", "carstic"], ["Iezerul Ighiel", "carstic"], ["Lacul Roșu", "de baraj natural"], ["Cuejdel", "de baraj natural"], ["Razim–Sinoe", "litoral"], ["Laguna Veneției", "litoral"]] },
+    /* toate lacurile din caiet, cu tipul lor (glaciarele separat: de calotă / montane) */
+    "lac": { label: "Lac ↔ tip de lac", grp: "ape", pairs: [["Ladoga", "glaciar de calotă"], ["Onega", "glaciar de calotă"], ["Vänern", "glaciar de calotă"], ["Vättern", "glaciar de calotă"], ["Mälaren", "glaciar de calotă"], ["Como", "glaciar montan"], ["Maggiore", "glaciar montan"], ["Garda", "glaciar montan"], ["Geneva (Leman)", "glaciar montan"], ["Boden (Constanța)", "glaciar montan"], ["Bucura", "glaciar montan"], ["Zănoaga", "glaciar montan"], ["Bâlea", "glaciar montan"], ["Ohrid", "tectonic"], ["Prespa", "tectonic"], ["Sfânta Ana", "vulcanic"], ["Albano", "vulcanic"], ["Bolsena", "vulcanic"], ["Nemi", "vulcanic"], ["Plitvice", "carstic"], ["Zătonul", "carstic"], ["Ochiul Beiului", "carstic"], ["Iezerul Ighiel", "carstic"], ["Vărășoaia", "carstic"], ["Lacul Roșu", "de baraj natural"], ["Cuejdel", "de baraj natural"], ["Razim–Sinoe", "litoral"], ["Laguna Veneției", "litoral"], ["Limanele dobrogene", "litoral"]] },
+    "dun-af": { label: "Afluent ↔ sectorul Dunării", grp: "ape", pairs: GEO.DAN_AF_ALL.map(([n, s]) => [n, ["superior", "mijlociu", "inferior"][s]]) },
     "ins-tara": { label: "Insulă ↔ țara căreia îi aparține", grp: "fizic", pairs: [["Sicilia", "Italia"], ["Sardinia", "Italia"], ["Corsica", "Franța"], ["Creta", "Grecia"], ["Rodos", "Grecia"], ["Corfu", "Grecia"], ["Mallorca", "Spania"], ["Ibiza", "Spania"], ["Gotland", "Suedia"], ["Öland", "Suedia"], ["Bornholm", "Danemarca"], ["Zealand", "Danemarca"], ["Saaremaa", "Estonia"], ["Rügen", "Germania"], ["Madeira", "Portugalia"], ["Azore", "Portugalia"], ["Lofoten", "Norvegia"], ["Svalbard", "Norvegia"], ["Åland", "Finlanda"], ["Insula Man", "Regatul Unit"]] },
     "str-mari": { label: "Strâmtoare ↔ ce leagă", grp: "fizic", pairs: [["Gibraltar", "Atlantic – Mediterana"], ["Bosfor", "M. Neagră – M. Marmara"], ["Dardanele", "M. Marmara – M. Egee"], ["Kerci", "M. Azov – M. Neagră"], ["Messina", "Sicilia – Italia"], ["Bonifacio", "Corsica – Sardinia"], ["Öresund", "Danemarca – Suedia"], ["Pas-de-Calais", "Marea Britanie – Franța"], ["Otranto", "M. Adriatică – M. Ionică"]] }
   };

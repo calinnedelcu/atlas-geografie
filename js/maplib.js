@@ -72,7 +72,8 @@ class GeoMap {
     t.textContent = text; const L = { t, id, text, x, y, size, prio, on: true, cw: /\bup\b/.test(cls) ? .64 : .5 }; this.labels.push(L); this._reg(id, "labels", t);
     return L;
   }
-  clearLabels() { this.labels.forEach(l => l.t.remove()); this.labels = []; this.items.forEach(it => it.labels = []); }
+  /* etichetele cu keep (repere, ex. „Dunărea” la afluenți) rămân și când jocul șterge etichetele */
+  clearLabels() { this.labels.forEach(l => { if (!l.keep) l.t.remove(); }); this.labels = this.labels.filter(l => l.keep); this.items.forEach(it => it.labels = it.labels.filter(t => this.labels.some(l => l.t === t))); }
   relayout() {
     const s = Math.pow(this.k, -0.85); const placed = [];
     const sorted = this.labels.slice().sort((a, b) => b.prio - a.prio);

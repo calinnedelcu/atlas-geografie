@@ -123,7 +123,7 @@ Theory.ape = function (body) {
   <section class="tsec grid g2"><div class="card"><h3>Cele mai lungi (cifrele din caiet)</h3>${lens.map(r => `<div class="barrow"><span class="n">${r.n}</span><div class="bt"><div class="b" data-w="${r.len / mx * 100}"></div></div><span>${r.len}</span></div>`).join("")}</div>
     <div class="card"><h3>Pe grupe: unde se varsă</h3><p class="small muted" style="margin-top:0">Un tur al Europei: din Spania pe Atlantic spre nord, apoi spre est și înapoi pe la Mediterana.</p>${GEO.FL_BAZ.map((b, k) => `<div class="regrow bzrow"><i style="background:#5aa9e6"></i><b>${k + 1}. ${b.n}</b><span>${b.ids.map(x => GEO.ERMAP[x].n).join(", ")}<small>${b.w}</small></span></div>`).join("")}</div></section>
   <section class="tsec"><h2>Lacuri: 6 tipuri</h2><div class="laketypes">${GEO.LAKE_TYPES.map((t, i) => `<div class="lt" style="--c:${t.c}"><div class="lth"><i></i><b>${t.n}</b></div><p class="small muted">${t.d}</p><ul class="factlist small">${t.l.map(x => `<li>${x}</li>`).join("")}</ul></div>`).join("")}</div></section>
-  ${practiceHtml(["ro-riv", "eu-fl", "eu-lac"])}`;
+  ${practiceHtml(["ro-riv", "eu-fl", "dun-af", "eu-lac"])}`;
   /* RO */
   const core = new Set(GEO.RO_RIVERS.filter(r => r.core).map(r => "r:" + r.id));
   const mr = explorer($("#exro", body), { type: "ro", intro: `<h3>Apasă pe un râu</h3><p class="muted">Râul ales se colorează, iar cel în care se varsă clipește.</p>`,
@@ -131,16 +131,17 @@ Theory.ape = function (body) {
     pick: id => { if (!id.startsWith("r:")) return null; const r = GEO.RRMAP[id.slice(2)]; if (!r) return null; mr.clearCls("sel", "hl"); mr.cls(id, "sel"); if (GEO.RRMAP[r.into]) mr.cls("r:" + r.into, "hl");
       return `<span class="pill">${r.core ? "din caiet" : "+ extra"}</span><h3>${r.n}</h3><div class="kvgrid"><div><small>Se varsă în</small><b>${r.into}</b></div><div><small>Grupa</small><b>${r.grp}</b></div></div>`; } });
   mr.show("caps", false); mr.host.classList.add("rivers-mode", "rivers-theory"); mr.fillAll(id => GEO.KMAP[id] ? "#f4efe3" : undefined);
-  mr.items.forEach((it, id) => { if (id.startsWith("r:")) { const r = GEO.RRMAP[id.slice(2)]; const c = mr.center(id); if (r && c && (r.core || id === "r:Dunăre")) mr.addLabel(id, r.n, c[0], c[1] - 9, 11, r.core ? 10 : 20, "rivl"); } }); mr.relayout();
+  mr.items.forEach((it, id) => { if (id.startsWith("r:")) { const r = GEO.RRMAP[id.slice(2)]; const c = mr.center(id); if (r && c && (r.core || id === "r:Dunăre" || id === "r:Tisa")) mr.addLabel(id, r.n, c[0], c[1] - 9, 11, r.core ? 10 : 20, "rivl"); } }); mr.relayout();
   /* Dunărea */
   const dshow = id => { const s = GEO.DANUBE.find(x => x.id === id); $("#dinfo", body).innerHTML = `<h3 style="color:${s.c};margin:0">${s.n} · ${s.km} km</h3><p style="margin:.3em 0"><b>${s.f}</b></p><p class="small">${s.t}</p><p class="small"><b>Afluenți:</b> ${s.af}</p>`; $$(".danube button", body).forEach(b => b.classList.toggle("on", b.dataset.s === id)); };
   $$(".danube button", body).forEach(b => b.onclick = () => dshow(b.dataset.s)); dshow("sup");
   /* EU */
-  const me = explorer($("#exeu", body), { type: "phys", intro: `<h3>Apasă pe un fluviu sau lac</h3><p class="muted">Pe hartă: fluviile din caiet plus câteva mari care lipseau (Nipru, Don, Sena, Tibru…).</p>`,
-    hoverable: id => id.startsWith("rv:") || id.startsWith("l:"), tip: id => id.startsWith("rv:") && GEO.ERMAP[id.slice(3)] ? GEO.ERMAP[id.slice(3)].n + " → " + GEO.ERMAP[id.slice(3)].sea : id.startsWith("l:") ? "Lacul " + id.slice(2) : null,
-    pick: id => { me.clearCls("sel"); if (id.startsWith("rv:")) { const r = GEO.ERMAP[id.slice(3)]; if (!r) return null; me.cls(id, "sel"); return `<span class="pill">Fluviu</span><h3>${r.n}</h3><div class="kvgrid"><div><small>Se varsă în</small><b>${r.sea}</b></div>${r.len ? `<div><small>Lungime (caiet)</small><b>${r.len} km</b></div>` : ""}</div><p>${r.note}</p>`; }
+  const me = explorer($("#exeu", body), { type: "phys", intro: `<h3>Apasă pe un fluviu sau lac</h3><p class="muted">Pe hartă: fluviile din caiet plus câteva mari care lipseau (Nipru, Don, Sena, Tibru…), afluenții Dunării din caiet și lacurile din caiet.</p>`,
+    hoverable: id => id.startsWith("rv:") || id.startsWith("l:"), tip: id => id.startsWith("rv:") && GEO.ERMAP[id.slice(3)] ? GEO.ERMAP[id.slice(3)].n + " → " + GEO.ERMAP[id.slice(3)].sea : id.startsWith("rv:") && GEO.DAFMAP[id.slice(3)] ? GEO.DAFMAP[id.slice(3)].n + " → Dunăre (" + GEO.DANUBE[GEO.DAFMAP[id.slice(3)].s].n.toLowerCase() + ")" : id.startsWith("l:") ? "Lacul " + id.slice(2) : null,
+    pick: id => { me.clearCls("sel"); const af = id.startsWith("rv:") && GEO.DAFMAP[id.slice(3)]; if (af) { const D = GEO.DANUBE[af.s]; me.cls(id, "sel"); return `<span class="pill">Afluent al Dunării</span><h3>${af.n}</h3><div class="kvgrid"><div><small>Sectorul</small><b>${D.n.replace("Sectorul ", "")}</b></div><div><small>Vine din</small><b>${af.from}</b></div></div><p>${af.x}</p>`; }
+      if (id.startsWith("rv:")) { const r = GEO.ERMAP[id.slice(3)]; if (!r) return null; me.cls(id, "sel"); return `<span class="pill">Fluviu</span><h3>${r.n}</h3><div class="kvgrid"><div><small>Se varsă în</small><b>${r.sea}</b></div>${r.len ? `<div><small>Lungime (caiet)</small><b>${r.len} km</b></div>` : ""}</div><p>${r.note}</p>`; }
       if (id.startsWith("l:")) { const l = GEO.LAKES.find(x => x.id === id.slice(2)); if (!l) return null; me.cls(id, "sel"); return `<span class="pill">Lac</span><h3>Lacul ${l.n}</h3><div class="kvgrid"><div><small>Tip</small><b>${l.type}</b></div></div><p>${l.x}</p>`; } return null; } });
-  me.mode(["rivers", "lakes"]); me.physLabels(["rivers", "seas"]); me.host.classList.add("labels-faint-seas");
+  me.mode(["rivers", "lakes"]); GEO.DAN_AF.forEach(r => { const c = me.center("rv:" + r.id); if (c) me.addLabel("rv:" + r.id, r.n, c[0], c[1] - 8, 10.5, 40, "rivl"); }); me.physLabels(["rivers", "seas", "lakes"]); me.host.classList.add("labels-faint-seas");
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { $$(".b", e.target).forEach(b => b.style.width = b.dataset.w + "%"); io.disconnect(); } }), { threshold: .3 });
   io.observe($(".barrow", body).parentElement);
 };

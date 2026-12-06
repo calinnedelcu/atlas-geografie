@@ -54,11 +54,17 @@ Quiz.bank = function () {
   GEO.EU_RIVERS.forEach(r => mk("ape", "eu-fl|rv:" + r.id, `În ce mare / ocean se varsă ${r.n}?`, r.sea, GEO.EU_SEAS_OF_MOUTH, `${r.n} → ${r.sea}.`));
   const long = GEO.EU_RIVERS.filter(r => r.len).sort((a, b) => b.len - a.len);
   for (let i = 0; i < long.length; i++) for (let j = i + 2; j < long.length; j += 2) { const a = long[i], b = long[j]; Q.push({ c: "ape", key: "eu-fl|rv:" + a.id, q: `Care dintre aceste fluvii este mai lung: ${a.n} sau ${b.n}?`, a: [a.n, b.n, "Au aceeași lungime", "Nu se poate compara"], e: `${a.n} are ${a.len} km, ${b.n} are ${b.len} km (cifrele din caiet).` }); }
-  const LT = { "Ladoga": "Glaciare", "Onega": "Glaciare", "Vänern": "Glaciare", "Vättern": "Glaciare", "Mälaren": "Glaciare", "Como": "Glaciare", "Maggiore": "Glaciare", "Garda": "Glaciare", "Bâlea": "Glaciare", "Bucura": "Glaciare", "Zănoaga": "Glaciare", "Ohrid": "Tectonice", "Prespa": "Tectonice", "Sfânta Ana": "Vulcanice", "Albano": "Vulcanice", "Bolsena": "Vulcanice", "Nemi": "Vulcanice", "Plitvice": "Carstice", "Zătonul": "Carstice", "Iezerul Ighiel": "Carstice", "Vărășoaia": "Carstice", "Lacul Roșu": "De baraj natural", "Cuejdel": "De baraj natural", "Razim–Sinoe": "Litorale (lagune, limane)", "Laguna Veneției": "Litorale (lagune, limane)" };
+  const LT = { "Ladoga": "Glaciare", "Onega": "Glaciare", "Vänern": "Glaciare", "Vättern": "Glaciare", "Mälaren": "Glaciare", "Como": "Glaciare", "Maggiore": "Glaciare", "Garda": "Glaciare", "Geneva (Leman)": "Glaciare", "Boden (Constanța)": "Glaciare", "Bâlea": "Glaciare", "Bucura": "Glaciare", "Zănoaga": "Glaciare", "Ohrid": "Tectonice", "Prespa": "Tectonice", "Sfânta Ana": "Vulcanice", "Albano": "Vulcanice", "Bolsena": "Vulcanice", "Nemi": "Vulcanice", "Plitvice": "Carstice", "Zătonul": "Carstice", "Ochiul Beiului": "Carstice", "Iezerul Ighiel": "Carstice", "Vărășoaia": "Carstice", "Lacul Roșu": "De baraj natural", "Cuejdel": "De baraj natural", "Razim–Sinoe": "Litorale (lagune, limane)", "Laguna Veneției": "Litorale (lagune, limane)" };
   const allT = GEO.LAKE_TYPES.map(t => t.n);
   Object.entries(LT).forEach(([l, t]) => mk("ape", "lac|" + l, `Ce tip de lac este ${l}?`, t, allT, `${l}: lac ${t.toLowerCase()}.`));
+  /* Dunărea: afluenții pe sectoare (din caiet) */
+  const SN = ["superior", "mijlociu", "inferior"], afKey = n => GEO.DAFMAP[n] ? "dun-af|rv:" + n : "ro-riv|r:" + n;
+  GEO.DAN_AF_ALL.forEach(([n, s]) => {
+    Q.push({ c: "ape", key: afKey(n), q: `În ce sector al Dunării se varsă râul ${n}?`, a: ["sectorul " + SN[s], ...SN.filter((x, k) => k !== s).map(x => "sectorul " + x)], e: `${n}: afluent din sectorul ${SN[s]} (${GEO.DANUBE[s].f}).` });
+    mk("ape", afKey(n), `Care dintre aceste râuri este afluent al Dunării în sectorul ${SN[s]}?`, n, GEO.DAN_AF_ALL.filter(x => x[1] !== s).map(x => x[0]), `Sectorul ${SN[s]}: ${GEO.DAN_AF_ALL.filter(x => x[1] === s).map(x => x[0]).join(", ")}.`);
+  });
   /* Întrebări cu hartă: un element colorat, alegi numele */
-  const MAPQ = { "eu-tari": "eu", "eu-terr": "eu", "ro-jud": "ro", "ro-reg-d": "ro", "ro-riv": "ape", "eu-fl": "ape", "eu-lac": "ape", "fz-mari": "ins", "fz-pen": "ins", "fz-ins": "ins", "fz-str": "ins" };
+  const MAPQ = { "eu-tari": "eu", "eu-terr": "eu", "ro-jud": "ro", "ro-reg-d": "ro", "ro-riv": "ape", "eu-fl": "ape", "dun-af": "ape", "eu-lac": "ape", "fz-mari": "ins", "fz-pen": "ins", "fz-ins": "ins", "fz-str": "ins" };
   Object.entries(MAPQ).forEach(([sk, c]) => { const set = Sets.ALL[sk]; set.items.forEach(it => { Q.push({ c, key: sk + "|" + it.id, q: set.q, map: { set: sk, id: it.id }, a: [it.label, ...shuffle(set.items.filter(x => x.id !== it.id && x.label !== it.label).map(x => x.label)).slice(0, 3)], e: plainInfo(it.info) }); }); });
   return Q.concat(GEO.HAND.map((h, i) => ({ c: h.c, key: "hand|" + h.q.slice(0, 40), q: h.q, a: h.a.slice(), e: h.e })));
 };
