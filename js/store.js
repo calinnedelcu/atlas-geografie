@@ -47,6 +47,7 @@ const ICON = {
   arata: '<circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2.2" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
   marcat: '<path d="M3.5 3.5h7v7h-7zM13.5 3.5h7v7h-7zM3.5 13.5h7v7h-7z"/><path d="M13.5 13.5h7v7h-7z" fill="currentColor"/>',
   oarba: '<path d="M4 20h4L19.5 8.5l-4-4L4 16zM14 6l4 4"/>',
+  infinit: '<path d="M12 12c-2.2-2.9-3.9-4.3-6-4.3a4.3 4.3 0 0 0 0 8.6c2.1 0 3.8-1.4 6-4.3zm0 0c2.2 2.9 3.9 4.3 6 4.3a4.3 4.3 0 0 0 0-8.6c-2.1 0-3.8 1.4-6 4.3z"/>',
   match: '<path d="M2.5 6h5M2.5 12h5M2.5 18h5M16.5 6h5M16.5 12h5M16.5 18h5M8.5 6l7 12M8.5 18l7-12"/>',
   hint: '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-4.2 11.4c.8.7 1.2 1.6 1.2 2.6h6c0-1 .4-1.9 1.2-2.6A6.5 6.5 0 0 0 12 2.5z"/>',
   skip: '<path d="M5 12h13M12.5 6l6 6-6 6"/>',

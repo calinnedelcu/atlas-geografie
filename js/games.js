@@ -4,10 +4,11 @@ Games.MODES = [
   ["invata", "invata", "Învață", "Îți arăt fiecare element pe hartă, cu ce trebuie să știi despre el."],
   ["arata", "arata", "Arată pe hartă", "Primești un nume și apeși unde e. Ai 2 încercări și un indiciu."],
   ["marcat", "marcat", "Ce e colorat?", "Un element se aprinde pe hartă; alegi numele dintre variante (de la 2 la 8)."],
-  ["oarba", "oarba", "Harta oarbă", "Ca la test: pe hartă sunt numere, tu scrii numele fiecăruia."]
+  ["oarba", "oarba", "Harta oarbă", "Ca la test: pe hartă sunt numere, tu scrii numele fiecăruia."],
+  ["infinit", "infinit", "Infinit", "Joci cât vrei, fără final. Ce greșești revine des, ce știi apare tot mai rar."]
 ];
 const modeName = m => (Games.MODES.find(x => x[0] === m) || [0, 0, m])[2];
-const SHORT = { invata: "Învață", arata: "Arată", marcat: "Colorat", oarba: "Oarbă" };
+const SHORT = { invata: "Învață", arata: "Arată", marcat: "Colorat", oarba: "Oarbă", infinit: "Infinit" };
 let _keyHandler = null;
 function setKeys(fn) { if (_keyHandler) document.removeEventListener("keydown", _keyHandler); _keyHandler = fn; if (fn) document.addEventListener("keydown", fn); }
 
@@ -15,7 +16,7 @@ function setKeys(fn) { if (_keyHandler) document.removeEventListener("keydown", 
 Games.hub = function (root) {
   setKeys(null);
   const o = Store.opts();
-  root.innerHTML = `<div class="page"><div class="phead"><div><h1>Jocuri pe hartă</h1><p>Fiecare temă are 4 moduri, de la ușor la ca-n test. Apasă direct pe mod ca să începi (${o.n ? o.n + " întrebări" : "toate elementele"}; schimbi din numele temei).</p></div></div>
+  root.innerHTML = `<div class="page"><div class="phead"><div><h1>Jocuri pe hartă</h1><p>Fiecare temă are 4 moduri, de la ușor la ca-n test, plus „Infinit”, care se adaptează la ce greșești. Apasă direct pe mod ca să începi (${o.n ? o.n + " întrebări" : "toate elementele"}; schimbi din numele temei).</p></div></div>
   <div class="modekey">${Games.MODES.map(([k, ic, n, d]) => `<div>${icon(ic)}<b>${n}</b><span>${d}</span></div>`).join("")}</div>
   ${Sets.GROUPS.map(([g, gn]) => `<section class="hubsec" id="g-${g}"><div class="hubh"><h2>${gn}</h2><span>${App.groupMastery(g)}% știut</span></div>${Object.values(Sets.ALL).filter(s => s.grp === g).map(s => {
     const pct = Games.masteryPct(s);
@@ -36,7 +37,7 @@ Games.setPage = function (root, key) {
     ${full.presets ? `<div class="presetrow">${full.presets.map(([l, ids], k) => { const on = ids.length === cnt && ids.every(id => set.items.some(i => i.id === id)); return `<button class="chip pchip ${on ? "on" : ""}" data-p="${k}">${on ? icon("check") : ""}${l} <small>${ids.length}</small></button>`; }).join("")}</div>` : ""}
     <div class="optrow"><span class="small muted">Câte întrebări</span><div class="seg" id="n">${[10, 20, 0].map(n => `<button data-n="${n}" class="${o.n === n ? "on" : ""}">${n || "Toate (" + cnt + ")"}</button>`).join("")}</div></div>
     <div class="optrow"><label class="chk"><input type="checkbox" id="wk" ${weak.length ? "" : "disabled"}> Doar ce am greșit${weak.length ? ` (${weak.length})` : " (încă nimic)"}</label></div>
-    <div class="modegrid">${Games.MODES.map(([k, ic, n, d]) => `<button class="mode" data-m="${k}">${icon(ic)}<b>${n}</b><span>${d}</span></button>`).join("")}</div>
+    <div class="modegrid">${Games.MODES.map(([k, ic, n, d]) => `<button class="mode${k === "infinit" ? " wide" : ""}" data-m="${k}">${icon(ic)}<b>${n}</b><span>${d}</span></button>`).join("")}</div>
   </div></div></div>`;
   const pm = buildMap(set.map, $("#prev", root), { static: true }); set.setup(pm); Games.tint(pm, set); Games.markOff(pm, set);
   const pa = $("#pall", root); if (pa) pa.onclick = () => { Games.setOff(full, new Set()); Games.setPage(root, key); };
@@ -179,28 +180,79 @@ Games.learn = function (root, set) {
   show();
 };
 
+/* ---------- Infinit: repetare spațiată (cutiile lui Leitner), cu pauzele numărate în întrebări, nu în zile ----------
+   Fiecare element are un nivel b (0–6). Greșit → nivelul 0 și revine după 3 întrebări.
+   Corect → urcă un nivel și revine după tot mai multe întrebări (GAP). Corect cu indiciu sau a doua încercare → rămâne pe loc.
+   La fiecare pas: ce a ajuns la termen (întâi cele greșite, apoi cele mai întârziate); cât mai sunt elemente neîntâlnite, cel puțin
+   o întrebare din 3 e una nouă, dar doar dacă ai puține elemente încă în lucru (un sfert din temă, minimum 5).
+   Dacă nimic nu e la termen: unul nou sau cel mai apropiat de termen. Ultimele 2 întrebate nu se repetă imediat.
+   Se ține minte pe temă (geo_srs_<temă>), deci data viitoare continui de unde ai rămas. */
+const GAP = [3, 6, 11, 20, 36, 64, 110];
+Games.srs = function (set) {
+  const key = "srs_" + set.key, D = Store.get(key, { n: 0, s: {} }), ids = set.items.map(i => i.id), LEARN = Math.max(5, Math.round(ids.length / 4));
+  const jit = v => Math.max(2, Math.round(v * (0.85 + Math.random() * 0.3)));
+  /* prima dată: pornește de la ce știe deja din celelalte jocuri (greșitele primele, cele știute împrăștiate) */
+  if (!D.n && !D.z && !Object.keys(D.s).length) {
+    const st = Store.stats();
+    set.items.forEach(it => { const e = st[(it.src || set.key) + "|" + it.id]; if (!e) return;
+      if (e.b > 0 && e.b >= e.o) D.s[it.id] = { b: 0, d: Math.floor(Math.random() * 5), w: e.b, r: e.o };
+      else if (e.o > e.b) { const b = e.o - e.b >= 3 ? 3 : 2; D.s[it.id] = { b, d: 2 + Math.floor(Math.random() * GAP[b]), w: e.b, r: e.o }; } });
+  }
+  let recent = [], sinceNew = 0;
+  const R = {
+    get: id => D.s[id],
+    next() {
+      const n = D.n, pool = ids.filter(id => !recent.includes(id)), seen = pool.filter(id => D.s[id]), fresh = pool.filter(id => !D.s[id]);
+      const due = seen.filter(id => D.s[id].d <= n).sort((a, b) => D.s[a].b - D.s[b].b || D.s[a].d - D.s[b].d);
+      const canNew = fresh.length && ids.filter(x => D.s[x] && D.s[x].b < 2).length < LEARN;
+      let id = canNew && (sinceNew >= 2 || !due.length) ? fresh[Math.floor(Math.random() * fresh.length)] : due[0];
+      if (!id) id = (seen.length ? seen.sort((a, b) => D.s[a].d - D.s[b].d) : pool)[0] || ids[0];
+      sinceNew = D.s[id] ? sinceNew + 1 : 0; recent.push(id); recent = recent.slice(-Math.min(2, ids.length - 1));
+      return set.items.find(i => i.id === id);
+    },
+    /* g: 0 greșit, 1 corect cu ajutor, 2 corect */
+    answer(id, g) {
+      const isNew = !D.s[id], e = D.s[id] || { b: 0, w: 0, r: 0 }; D.n++;
+      if (!g) { e.b = 0; e.w++; e.d = D.n + GAP[0]; }
+      else { e.r++; e.b = g === 1 ? Math.max(1, e.b) : isNew ? 2 : Math.min(GAP.length - 1, e.b + 1); e.d = D.n + jit(GAP[e.b]); }
+      e.t = Date.now(); D.s[id] = e; Store.set(key, D);
+    },
+    counts() {
+      const c = { ok: 0, mid: 0, bad: 0, fresh: 0, tot: ids.length };
+      ids.forEach(id => { const e = D.s[id]; if (!e) c.fresh++; else if (e.b === 0) c.bad++; else if (e.b < 3) c.mid++; else c.ok++; }); return c;
+    },
+    reset() { Store.set(key, { n: 0, s: {}, z: 1 }); }
+  };
+  return R;
+};
+
 /* ---------- Arată pe hartă + Ce e colorat? ---------- */
 Games.play = function (root, set, mode) {
-  const S = Games.shell(root, set, mode); let items = Games.pick(set), i = 0, score = 0, tries = 0, hintUsed = false, locked = false, last = null; const log = []; const t0 = Date.now();
+  const INF = mode === "infinit", srs = INF ? Games.srs(set) : null;
+  const S = Games.shell(root, set, mode); let items = INF ? [] : Games.pick(set), i = INF ? -1 : 0, score = 0, tries = 0, hintUsed = false, locked = false, last = null, stopped = false; const log = []; const t0 = Date.now();
+  /* la „Infinit” felul întrebării se alege la fiecare element: „Ce e colorat?” cât încă îl înveți, „Arată pe hartă” după ce îl știi */
+  let qm = INF ? "marcat" : mode;
   const m = buildMap(set.map, $("#gmap", root), {
-    hoverable: id => mode === "arata" && isCand(set, id),
-    onClick: (id) => { if (mode === "arata") clickArata(id); }
+    hoverable: id => qm === "arata" && !stopped && isCand(set, id),
+    onClick: (id) => { if (qm === "arata" && !stopped) clickArata(id); }
   });
   set.setup(m); Games.tint(m, set); Games.markOff(m, set); Games.overlay(m, set, mode); m.host.classList.add("playing");
   const cur = () => items[i];
-  const next = () => { i++; if (i >= items.length) return finish(); ask(); };
+  const next = () => { if (stopped) return; i++; if (INF) items.push({ ...srs.next() }); else if (i >= items.length) return finish(); ask(); };
   const triesHtml = n => `<div class="tries" id="ptries">${"<i></i>".repeat(n)}${"<i class='used'></i>".repeat(2 - n)}<span>${n === 2 ? "2 încercări" : "ultima încercare"}</span></div>`;
   function ask() {
     tries = 0; hintUsed = false; locked = false; const it = cur();
     m.clearCls("hl", "ok", "bad", "rev", "sel", "flash"); m.clearFx(); m.labels.filter(L => L.id === "_lbl" || L.id === "_bad").forEach(L => L.t.remove()); m.labels = m.labels.filter(L => L.id !== "_lbl" && L.id !== "_bad");
-    S.prog(i, items.length);
-    if (mode === "arata") {
-      S.ask("Arată pe hartă", set.ask(it), triesHtml(2));
-      S.panel.innerHTML = `<div class="pcard"><div class="acts"><button class="btn line" id="hint">${icon("hint")}Indiciu</button><button class="btn line" id="skip">Nu știu</button></div><p class="help">Apasă pe hartă. Mărești cu rotița, cu două degete sau cu +. Tasta H dă indiciul.</p></div>${lastHtml()}${logHtml()}`;
+    let tag = "";
+    if (INF) { const e = srs.get(it.id); qm = e && e.b >= 2 ? "arata" : "marcat"; srsBar(); tag = srsTag(e); }
+    else S.prog(i, items.length);
+    if (qm === "arata") {
+      S.ask("Arată pe hartă", set.ask(it), tag + triesHtml(2));
+      S.panel.innerHTML = `<div class="pcard"><div class="acts"><button class="btn line" id="hint">${icon("hint")}Indiciu</button><button class="btn line" id="skip">Nu știu</button></div><p class="help">Apasă pe hartă. Mărești cu rotița, cu două degete sau cu +. Tasta H dă indiciul.</p></div>${lastHtml()}${srsCard()}${logHtml()}`;
       $("#hint", S.panel).onclick = hint; $("#skip", S.panel).onclick = () => reveal(false, "Nicio problemă, uite unde este.");
       if (m.k > 1.01 && set.map !== "phys") m.reset(true);
     } else {
-      S.ask("Ce e colorat?", it.src && Sets.ALL[it.src] ? Sets.ALL[it.src].q : set.q);
+      S.ask("Ce e colorat?", it.src && Sets.ALL[it.src] ? Sets.ALL[it.src].q : set.q, tag);
       hl(m, set, it, "hl"); const c = itemCenter(m, set, it);
       if (kindOf(set, it) === "dot" && c) m.pulse(c[0], c[1]);
       const b = set.kind === "region" ? null : m.bbox(it.id);
@@ -213,11 +265,44 @@ Games.play = function (root, set, mode) {
   function renderOpts(it) {
     const opts = distract(it), k = nv();
     S.panel.innerHTML = `<div class="pcard"><div class="nvrow"><span>Variante</span><div class="seg nvseg">${[2, 3, 4, 5, 6, 7, 8].map(x => `<button data-v="${x}" class="${x === k ? "on" : ""}">${x}</button>`).join("")}</div></div>
-      <div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.sk || o.label}</button>`).join("")}</div><div id="fb"></div></div>${logHtml()}`;
+      <div class="opts">${opts.map((o, n) => `<button class="opt" data-l="${esc(o.label)}"><kbd>${n + 1}</kbd>${o.sk || o.label}</button>`).join("")}</div><div id="fb"></div></div>${srsCard()}${logHtml()}`;
     $$(".opt", S.panel).forEach(bt => bt.onclick = () => answerB(bt));
     $$(".nvseg button", S.panel).forEach(b => b.onclick = () => { Store.setOpts({ nv: +b.dataset.v }); if (!locked) renderOpts(it); else $$(".nvseg button", S.panel).forEach(x => x.classList.toggle("on", x === b)); });
   }
-  function lastHtml() { return last ? `<div class="pcard infocard"><span class="pill ${last.ok ? "green" : "red"}">${last.ok ? "Corect" : "De reținut"}</span>${last.it.info}</div>` : ""; }
+  /* ---- Infinit: bara cu nivelurile, eticheta „de ce apare”, cardul cu „Oprește” ---- */
+  function srsBar() {
+    const c = srs.counts(), sg = $("#segs", root); sg.classList.add("srs");
+    sg.innerHTML = [["ok", c.ok], ["mid", c.mid], ["bad", c.bad], ["", c.fresh]].filter(x => x[1]).map(([k, v]) => `<i class="${k}" style="flex:${v}"></i>`).join("");
+    $("#gprog", root).innerHTML = `<small>știi</small> ${c.ok}/${c.tot}`;
+  }
+  function srsTag(e) {
+    const [cls, t] = !e ? ["new", "Nou"] : e.b === 0 ? ["bad", e.w > 1 ? `Greșit de ${e.w} ori` : "Ai greșit-o"] : e.b < 3 ? ["mid", "În lucru"] : ["ok", "Recapitulare"];
+    return `<span class="srstag ${cls}">${t}</span>`;
+  }
+  function srsCard() {
+    if (!INF) return ""; const c = srs.counts(), n = log.length, ok = log.filter(l => l.ok).length;
+    return `<div class="pcard srscard"><div class="srsleg"><span><i class="ok"></i>Știute <b>${c.ok}</b></span><span><i class="mid"></i>În lucru <b>${c.mid}</b></span><span><i class="bad"></i>De reluat <b>${c.bad}</b></span>${c.fresh ? `<span><i></i>Noi <b>${c.fresh}</b></span>` : ""}</div>
+      <div class="srsfoot"><span>${n ? `Azi: ${ok} din ${n} corecte` : "Ce greșești revine după 3 întrebări."}</span><button class="btn sm line" id="stop">Oprește</button></div></div>`;
+  }
+  S.panel.addEventListener("click", e => { if (e.target.closest("#stop")) stop(); });
+  function stop() {
+    if (stopped) return; stopped = true; setKeys(null); m.host.classList.remove("playing");
+    const n = log.length, ok = log.filter(l => l.ok).length, pct = n ? Math.round(ok / n * 100) : 0, c = srs.counts();
+    if (n) Store.addHist({ t: Date.now(), kind: "joc", name: `${set.label} · Infinit`, pct, n, key: set.key, mode: "infinit" });
+    const bad = {}; items.filter(x => x._done && !x._ok).forEach(x => { bad[x.id] = (bad[x.id] || 0) + 1; });
+    const worst = Object.entries(bad).sort((a, b) => b[1] - a[1]).map(([id, k]) => [set.items.find(x => x.id === id), k]).filter(x => x[0]);
+    m.clearCls("hl", "ok", "bad", "rev", "flash"); m.clearFx(); m.clearLabels();
+    worst.forEach(([it]) => { hl(m, set, it, "badx"); const cc = itemCenter(m, set, it); if (cc) m.addLabel(it.id, it.label, cc[0], cc[1], 13, 50, "badlbl"); });
+    m.relayout(); m.reset(true); srsBar();
+    S.ask("Pauză", worst.length ? `Cu roșu: cele <b>${worst.length}</b> greșite azi` : n ? "Nimic greșit azi" : "Nicio întrebare încă");
+    S.panel.innerHTML = `<div class="pcard result">${n ? `<div class="bigpct ${pctCls(pct)}">${pct}%</div>` : ""}<h2>${n} ${n === 1 ? "întrebare" : "întrebări"}</h2><p class="sub">Acum știi <b>${c.ok}</b> din ${c.tot}. Progresul rămâne: data viitoare continui de unde ai rămas.</p>
+      ${worst.length ? `<div class="note warn"><b>Greșite azi</b> (apasă ca să le vezi pe hartă):<div class="chips" style="margin-top:6px">${worst.map(([it, k]) => `<span class="chip" data-id="${esc(it.id)}">${it.label}${k > 1 ? ` ×${k}` : ""}</span>`).join("")}</div></div>` : ""}
+      <div class="col" style="margin-top:14px"><button class="btn blue wide" id="again">Continuă</button><a class="btn line wide" href="#/jocuri/s/${set.key}">Alt mod de joc</a><button class="btn ghost sm" id="rst">Ia-o de la zero în Infinit</button></div></div>`;
+    $$(".chip[data-id]", S.panel).forEach(ch => ch.onclick = () => { const it = set.items.find(x => x.id === ch.dataset.id); if (it) focusItem(m, set, it, 1.6); });
+    $("#again", S.panel).onclick = () => Games.start(root, set.key, "infinit");
+    $("#rst", S.panel).onclick = () => { if (confirm("Ștergi ce a învățat modul Infinit la această temă? Scorurile din celelalte jocuri rămân.")) { srs.reset(); Games.start(root, set.key, "infinit"); } };
+  }
+  function lastHtml() { return last ?`<div class="pcard infocard"><span class="pill ${last.ok ? "green" : "red"}">${last.ok ? "Corect" : "De reținut"}</span>${last.it.info}</div>` : ""; }
   function logHtml() { return log.length ? `<div class="pcard log"><div class="lh">Răspunsurile tale</div>${log.slice(-6).reverse().map(l => `<div class="logi ${l.ok ? "ok" : "bad"}">${icon(l.ok ? "check" : "cross")}${l.label}</div>`).join("")}</div>` : ""; }
   function distract(it) {
     /* la temele amestecate se vede deja dacă e punct sau zonă: variantele sunt doar de același tip */
@@ -258,14 +343,17 @@ Games.play = function (root, set, mode) {
     $("#fb", S.panel).innerHTML = `<div class="feedback ${ok ? "ok" : "bad"}" style="margin-top:12px">${ok ? "Corect!" : `Este <b>${it.label}</b>.`}</div>${ok ? "" : `<div class="infocard" style="margin-top:10px">${it.info}</div>`}<button class="btn blue wide" id="nx" style="margin-top:12px">Următoarea <kbd>Enter</kbd></button>`;
     $("#nx", S.panel).onclick = next; if (ok) setTimeout(() => { if (cur() === it && locked) next(); }, 1100);
   }
-  function done(ok) { const it = cur(); if (it._done) return; it._done = true; it._ok = ok; log.push({ ok, label: it.label }); last = { ok, it }; S.mark(i, ok); Store.rec(it.src || set.key, it.id, ok); }
+  function done(ok) {
+    const it = cur(); if (it._done) return; it._done = true; it._ok = ok; log.push({ ok, label: it.label }); last = { ok, it }; Store.rec(it.src || set.key, it.id, ok);
+    if (INF) { srs.answer(it.id, !ok ? 0 : qm === "arata" && (tries || hintUsed) ? 1 : 2); srsBar(); } else S.mark(i, ok);
+  }
   function finish() { setKeys(null); Games.results(S, m, items, score, mode, Date.now() - t0); }
   setKeys(e => {
     if (e.key === "Enter") { const nx = $("#nx", S.panel); if (nx) { e.preventDefault(); nx.click(); } }
-    if (mode === "marcat" && /^[1-8]$/.test(e.key)) { const b = $$(".opt", S.panel)[+e.key - 1]; if (b && !b.disabled) b.click(); }
-    if (mode === "arata" && (e.key === "h" || e.key === "H")) hint();
+    if (qm === "marcat" && /^[1-8]$/.test(e.key)) { const b = $$(".opt", S.panel)[+e.key - 1]; if (b && !b.disabled) b.click(); }
+    if (qm === "arata" && (e.key === "h" || e.key === "H")) hint();
   });
-  ask();
+  if (INF) next(); else ask();
 };
 
 /* ---------- rezultate (harta rămâne, cu ce ai greșit) ---------- */

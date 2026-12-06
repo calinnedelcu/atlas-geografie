@@ -241,7 +241,7 @@ section{margin:0 0 36px}
 .err .ew{font-weight:600} .err .er{color:#21364a}
 
 /* ---------- jocuri: listă ---------- */
-.modekey{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:30px}
+.modekey{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:30px}
 .modekey div{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:start;background:var(--panel);border-radius:var(--r);padding:14px}
 .modekey .ico{grid-row:span 2;width:26px;height:26px;color:var(--deep)}
 .modekey b{font:700 18px/1.1 var(--disp)} .modekey span{font-size:14px;color:var(--ink2)}
@@ -266,6 +266,7 @@ section{margin:0 0 36px}
 .mode:hover{border-color:var(--blue);background:var(--blueL)}
 .mode .ico{grid-row:span 2;width:28px;height:28px;color:var(--deep);margin-top:2px}
 .mode b{font:700 19px/1.1 var(--disp)} .mode span{font-size:14px;color:var(--ink2)}
+.mode.wide{grid-column:1/-1;border-color:var(--deep)} .mode.wide .ico{color:var(--red)}
 
 /* ---------- jocuri: ecran ---------- */
 .page.game{max-width:1440px;padding-top:14px}
@@ -274,6 +275,15 @@ section{margin:0 0 36px}
 .segs{flex:1;display:flex;gap:3px;min-width:120px;height:10px}
 .segs i{flex:1;background:var(--panel2);border-radius:2px;transition:background .3s}
 .segs i.cur{background:#9bb6cc} .segs i.ok{background:var(--ok)} .segs i.bad{background:var(--bad)}
+/* Infinit: bara arată câte elemente sunt pe fiecare nivel */
+.segs.srs{gap:2px} .segs.srs i{transition:flex .5s} .segs i.mid{background:#e9a915}
+.gcount small{font:600 13px var(--text);color:var(--ink2);margin-right:2px}
+.srstag{margin-left:auto;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;white-space:nowrap;background:rgba(255,255,255,.14);color:#fff}
+.srstag + .tries{margin-left:12px} .srstag.bad{background:var(--bad)} .srstag.mid{background:#e9a915;color:#2b1d00} .srstag.ok{background:var(--ok)}
+.srsleg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--ink2)} .srsleg b{color:var(--ink)}
+.srsleg i{display:inline-block;width:10px;height:10px;border-radius:2px;background:var(--panel2);margin-right:6px;vertical-align:-1px}
+.srsleg i.ok{background:var(--ok)} .srsleg i.mid{background:#e9a915} .srsleg i.bad{background:var(--bad)}
+.srsfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line2);font-size:13.5px;color:var(--ink2)}
 .gscore{display:flex;align-items:baseline;gap:6px;font-size:14px;font-weight:600;color:var(--ink2)} .gscore b{font:700 26px/1 var(--disp);color:var(--ink)}
 .gcount{font:700 20px var(--disp);color:var(--ink2);min-width:54px;text-align:right}
 .glayout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;align-items:start}
@@ -455,7 +465,7 @@ section{margin:0 0 36px}
   .cartouche{position:relative;left:auto;top:auto;transform:none;width:auto;margin:-36px 16px 18px;padding:20px}
   .plate{display:grid;grid-template-columns:120px 1fr} .plate .pmap{aspect-ratio:auto;border-bottom:0;border-right:1px solid var(--line)}
   .plate .pbody{padding:12px} .pacts{grid-template-columns:repeat(3,1fr)}
-  .tmodes{display:grid;grid-template-columns:repeat(4,1fr)} .tmodes a{flex-direction:column;gap:2px;font-size:12.5px;padding:6px 2px;min-height:54px;justify-content:center}
+  .tmodes{display:grid;grid-template-columns:repeat(5,1fr)} .tmodes a{flex-direction:column;gap:2px;font-size:12.5px;padding:6px 2px;min-height:54px;justify-content:center}
   .tmodes.one{grid-template-columns:1fr} .tmodes.one a{flex-direction:row;font-size:14.5px;min-height:44px}
   .page.game{padding:10px 12px 96px}
   .gbar{gap:8px 12px} .segs{order:5;flex-basis:100%} .gmode{font-size:16px}
