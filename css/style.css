@@ -30,7 +30,7 @@ kbd{display:inline-block;min-width:20px;padding:0 5px;border-radius:5px;backgrou
 :focus-visible{outline:3px solid #7fb4e6;outline-offset:2px}
 
 /* ---------- antet ---------- */
-header.top{position:sticky;top:0;z-index:60;background:var(--deep);color:#fff}
+header.top{position:sticky;top:0;z-index:60;background:var(--deep);color:#fff;padding-top:env(safe-area-inset-top)}
 header.top .in{max-width:1440px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:0 24px;height:58px}
 .brand{display:flex;align-items:center;gap:10px;color:#fff;text-decoration:none;font:500 22px/1 var(--disp);white-space:nowrap}
 .brand b{font-weight:700} .brand svg{width:32px;height:32px}
