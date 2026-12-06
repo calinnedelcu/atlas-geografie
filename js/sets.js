@@ -129,7 +129,7 @@ const Sets = {};
     items: mixFix([...S["eu-fl"].items.map(i => ({ ...i, nm: "fluviul " + i.label, k: "line", t: "fl", src: "eu-fl" })), ...S["dun-af"].items.map(i => ({ ...i, nm: "râul " + i.label, k: "line", t: "af", src: "dun-af" })), ...S["eu-lac"].items.map(i => ({ ...i, nm: "lacul " + i.label, k: "shape", t: "lac", src: "eu-lac" }))]),
     types: [["fl", "Fluvii"], ["af", "Afluenții Dunării"], ["lac", "Lacuri"]], tn: { fl: "un fluviu", af: "un afluent al Dunării", lac: "un lac" },
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
-    setup: m => { m.mode(["rivers", "lakes"]); if (m.layers.lakes && m.layers.rivers) m.vp.insertBefore(m.layers.lakes, m.layers.rivers.nextSibling); } };
+    setup: m => { m.mode(["rivers", "lakes"]); if (m.layers.lakes && m.layers.rivers) { m.vp.insertBefore(m.layers.lakes, m.layers.rivers.nextSibling); m.vp.insertBefore(m.layers.lakehit, m.layers.lakes); } } };
 
   const named = (i, w) => i.label.toLowerCase().startsWith(w.slice(0, 5).toLowerCase()) ? i.label : w + " " + i.label;
   S["fz-mix"] = { grp: "fizic", mix: true, label: "Amestecat: mări, peninsule, insule, strâmtori", map: "phys", kind: "mix", noun: "numele",

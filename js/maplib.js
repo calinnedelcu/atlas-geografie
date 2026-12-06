@@ -175,7 +175,9 @@ class GeoMap {
     const up = e => {
       const one = ptrs.size === 1; ptrs.delete(e.pointerId); svg.classList.remove("dragging");
       if (one && moved <= 6 && down) {
-        const t = document.elementFromPoint(e.clientX, e.clientY); const n = t && t.closest && t.closest("[data-id]");
+        const t = document.elementFromPoint(e.clientX, e.clientY); let n = t && t.closest && t.closest("[data-id]");
+        /* în zona de apăsare a unui lac: dacă se suprapun mai multe, alege lacul cel mai apropiat */
+        n = this._near(n, e.clientX, e.clientY);
         const id = n ? n.getAttribute("data-id") : null;
         if (this.opts.onClick) this.opts.onClick(id, n, e, this.toMap(e.clientX, e.clientY));
       }
@@ -184,8 +186,16 @@ class GeoMap {
     svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", e => ptrs.delete(e.pointerId));
     svg.addEventListener("pointerleave", () => this._hideTip());
   }
+  _near(n, cx, cy) {
+    if (!n || !n.classList.contains("lakehit")) return n;
+    const [mx, my] = this.toMap(cx, cy); let best = 1e9;
+    document.elementsFromPoint(cx, cy).filter(x => x.classList && x.classList.contains("lakehit")).forEach(x => {
+      const p = this.pos[x.getAttribute("data-id")]; if (!p) return; const d = Math.hypot(p[0] - mx, p[1] - my); if (d < best) { best = d; n = x; }
+    });
+    return n;
+  }
   _hover(e) {
-    const t = e.target.closest && e.target.closest("[data-id]"); const id = t ? t.getAttribute("data-id") : null;
+    const t = this._near(e.target.closest && e.target.closest("[data-id]"), e.clientX, e.clientY); const id = t ? t.getAttribute("data-id") : null;
     if (id !== this._hid) { if (this._hid) this.cls(this._hid, "hov", false); this._hid = id; if (id && (!this.opts.hoverable || this.opts.hoverable(id))) this.cls(id, "hov"); }
     const txt = id && this.opts.tip ? this.opts.tip(id) : null;
     if (!txt) { this.tip.style.display = "none"; return; }
@@ -283,6 +293,8 @@ function buildPhysMap(host, opts = {}) {
   m.coast([land]);
   P.relief.forEach(r => el("path", { d: r.d, class: "relief" }, m.layer("relief")));
   el("path", { d: E.units.map(u => u.d).join(""), class: "border", "fill-rule": "evenodd" }, m.layer("borders"));
+  /* lacurile sunt mici: o zonă invizibilă de ~15 px în jurul fiecăruia, sub lac, ca să se poată apăsa ușor */
+  P.lakes.forEach(l => el("path", { d: l.d, class: "lakehit", "data-id": "l:" + l.id }, m.layer("lakehit")));
   P.lakes.forEach(l => { m.addShape("l:" + l.id, l.d, "lakes", "lake"); m.pos["l:" + l.id] = [l.cx, l.cy]; });
   P.pens.forEach(p => { m.addShape(p.id, p.d, "pens", "pen"); m.pos[p.id] = [p.x, p.y]; });
   P.isls.forEach(p => { m.addShape(p.id, p.d, "isls", "isl"); m.pos[p.id] = [p.x, p.y]; });

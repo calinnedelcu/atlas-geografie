@@ -149,6 +149,9 @@ section{margin:0 0 36px}
 .m-phys .border{fill:none;stroke:#9a8f99;stroke-width:.6;stroke-dasharray:3 2;vector-effect:non-scaling-stroke;pointer-events:none}
 .m-phys .lake{fill:#8ec5ea;stroke:#4f97d1;stroke-width:.6;pointer-events:none}
 .m-phys.on-lakes .lake{pointer-events:auto;cursor:pointer;stroke:#1f6fb2;stroke-width:1.1}
+.m-phys .lakehit{fill:transparent;stroke:transparent;stroke-width:30;stroke-linejoin:round;vector-effect:non-scaling-stroke;pointer-events:none}
+.m-phys.on-lakes .lakehit{pointer-events:all;cursor:pointer}
+.m-phys .lake.hl,.m-phys .lake.ok,.m-phys .lake.badx,.m-phys .lake.rev,.m-phys .lake.blind{stroke-width:7;stroke-opacity:.55;paint-order:stroke}
 .m-phys .pen,.m-phys .isl{fill:transparent;stroke:none;pointer-events:none}
 .m-phys.on-pens .pen{fill:rgba(216,120,31,.2);stroke:#b8620f;stroke-width:1.5;pointer-events:auto;cursor:pointer}
 .m-phys.on-isls .isl{fill:rgba(216,54,31,.3);stroke:#b02a15;stroke-width:1.2;pointer-events:auto;cursor:pointer}
