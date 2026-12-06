@@ -290,7 +290,7 @@ GEO.PHYS_DESC = {
  seas:"Mări și golfuri", oceans:"Oceane", straits:"Strâmtori", peninsulas:"Peninsule", islands:"Insule"
 };
 GEO.PHYS_NOTE = {
- "Marea Britanie":"Cea mai mare insulă din Europa.","Islanda":"Insulă vulcanică, cu energie geotermală.","Peninsula Scandinavică":"Norvegia și Suedia.","Peninsula Iberică":"Spania și Portugalia.","Peninsula Italică":"Mai e numită și Peninsula Apenină.","Peninsula Balcanică":"Din Slovenia până în Grecia și Bulgaria.","Strâmtoarea Gibraltar":"Leagă Atlanticul de Mediterană.","Bosfor":"Leagă Marea Neagră de Marea Marmara.","Dardanele":"Leagă Marea Marmara de Marea Egee.","Marea Neagră":"România are litoral la Marea Neagră.","Marea Caspică":"Între Europa și Asia; în caiet, semn de întrebare la lacurile tectonice.","Cipru":"Insulă, stat în Uniunea Europeană.","Svalbard":"Arhipelag norvegian în Arctic."
+ "Marea Britanie":"Cea mai mare insulă din Europa.","Islanda":"Insulă vulcanică, cu energie geotermală.","Peninsula Scandinavică":"Norvegia și Suedia.","Peninsula Iberică":"Spania și Portugalia.","Peninsula Italică":"Mai e numită și Peninsula Apenină.","Peninsula Balcanică":"Din Slovenia până în Grecia și Bulgaria.","Strâmtoarea Gibraltar":"Leagă Atlanticul de Mediterană.","Bosfor":"Leagă Marea Neagră de Marea Marmara.","Dardanele":"Leagă Marea Marmara de Marea Egee.","Marea Neagră":"România are litoral la Marea Neagră.","Marea Caspică":"Între Europa și Asia; în caiet, semn de întrebare la lacurile tectonice.","Cipru":"Insulă, stat în Uniunea Europeană.","Svalbard":"Arhipelag norvegian în Oceanul Arctic (în caseta Arctica).","Novaia Zemlea":"Arhipelag al Rusiei în Oceanul Arctic, între Marea Barents și Marea Kara (în caseta Arctica).","Insulele Britanice":"Marea Britanie, Irlanda și insulele mici din jur. Dacă apeși pe Marea Britanie sau pe Irlanda, e tot corect.","Insulele Baleare":"Mallorca, Menorca și Ibiza, în Marea Mediterană; aparțin Spaniei. Dacă apeși pe Mallorca, e tot corect.","Insulele Feroe":"Arhipelag al Danemarcei, între Scoția și Islanda.","Insulele Azore":"Arhipelag al Portugaliei, în mijlocul Atlanticului.","Insulele Ciclade":"Arhipelag al Greciei, în Marea Egee.","Zealand (Sjælland)":"Cea mai mare insulă a Danemarcei; pe ea e Copenhaga."
 };
 
 /* ---------- Superlative și curiozități din caiet ---------- */
@@ -411,9 +411,9 @@ GEO.HAND = [
  {c:"ins",q:"Cui aparține insula Corsica?",a:["Franței","Italiei","Spaniei","Greciei"],e:"Franței (Sardinia, la sud, e a Italiei)."},
  {c:"ins",q:"Cui aparține insula Creta?",a:["Greciei","Ciprului","Italiei","Turciei"],e:"Greciei."},
  {c:"ins",q:"Cui aparțin Insulele Baleare (Mallorca, Menorca, Ibiza)?",a:["Spaniei","Italiei","Franței","Portugaliei"],e:"Spaniei."},
- {c:"ins",q:"Cui aparțin Madeira și Azore?",a:["Portugaliei","Spaniei","Marii Britanii","Franței"],e:"Portugaliei, în Oceanul Atlantic."},
+ {c:"ins",q:"Cui aparțin Madeira și Insulele Azore?",a:["Portugaliei","Spaniei","Marii Britanii","Franței"],e:"Portugaliei, în Oceanul Atlantic."},
  {c:"ins",q:"Cui aparține insula Gotland?",a:["Suediei","Danemarcei","Finlandei","Estoniei"],e:"Suediei, în Marea Baltică."},
- {c:"ins",q:"Pe ce insulă se află Copenhaga?",a:["Zealand","Fyn","Bornholm","Gotland"],e:"Copenhaga e pe insula Zealand (Sjælland)."},
+ {c:"ins",q:"Pe ce insulă se află Copenhaga?",a:["Zealand (Sjælland)","Gotland","Corsica","Malta"],e:"Copenhaga e pe insula Zealand (Sjælland)."},
  {c:"ins",q:"Ce strâmtoare desparte Sicilia de Peninsula Italică?",a:["Messina","Bonifacio","Otranto","Gibraltar"],e:"Strâmtoarea Messina."},
  {c:"ins",q:"Ce strâmtoare desparte Corsica de Sardinia?",a:["Bonifacio","Messina","Otranto","Bosfor"],e:"Strâmtoarea Bonifacio."},
  {c:"ins",q:"Prin ce strâmtoare comunică Marea Azov cu Marea Neagră?",a:["Kerci","Bosfor","Dardanele","Otranto"],e:"Strâmtoarea Kerci."},

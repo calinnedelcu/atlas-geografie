@@ -297,7 +297,12 @@ function buildPhysMap(host, opts = {}) {
   P.lakes.forEach(l => el("path", { d: l.d, class: "lakehit", "data-id": "l:" + l.id }, m.layer("lakehit")));
   P.lakes.forEach(l => { m.addShape("l:" + l.id, l.d, "lakes", "lake"); m.pos["l:" + l.id] = [l.cx, l.cy]; });
   P.pens.forEach(p => { m.addShape(p.id, p.d, "pens", "pen"); m.pos[p.id] = [p.x, p.y]; });
-  P.isls.forEach(p => { m.addShape(p.id, p.d, "isls", "isl"); m.pos[p.id] = [p.x, p.y]; });
+  /* caseta Arctica (Svalbard, Novaia Zemlea) sub insule; grupurile (Britanice, Baleare) sub insulele lor,
+     iar deasupra un strat transparent al grupului care se colorează doar când grupul e marcat */
+  if (P.isinset) { const I = P.isinset, g = el("g", { class: "inset" }, m.layer("inset")); el("rect", { x: I.x, y: I.y, width: I.w, height: I.h, class: "insetbg" }, g); I.ctx.forEach(d => el("path", { d, class: "shp ctx landp", "fill-rule": "evenodd" }, g)); el("text", { x: I.x + 8, y: I.y + 15, class: "insetlbl" }, g).textContent = "Arctica"; }
+  P.isls.filter(p => p.grp).forEach(p => { m.addShape(p.id, p.d, "isls", "isl islgrp"); m.pos[p.id] = [p.x, p.y]; });
+  P.isls.filter(p => !p.grp).forEach(p => { m.addShape(p.id, p.d, "isls", "isl"); m.pos[p.id] = [p.x, p.y]; });
+  P.isls.filter(p => p.grp).forEach(p => { const o = el("path", { d: p.d, class: "shp isl grpov", "fill-rule": "evenodd" }, m.layer("islov")); m._reg(p.id, "paths", o); });
   P.rivers.forEach(r => m.addLine("rv:" + r.id, r.d, "rivers", "river eur"));
   P.straits.forEach(s => m.addSeg(s.id, s.x1, s.y1, s.x2, s.y2, "straits", "strait"));
   m.data = P;

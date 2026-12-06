@@ -338,7 +338,7 @@ Games.play = function (root, set, mode) {
   }
   function clickArata(id) {
     if (locked) return; const it = cur();
-    const ok = set.kind === "region" ? !!id && it.ids.includes(id) : id === it.id;
+    const ok = set.kind === "region" ? !!id && it.ids.includes(id) : id === it.id || !!(it.members && it.members.includes(id));
     const offIt = !ok && set.all ? set.all.find(x => set.offIds.has(x.id) && (set.kind === "region" ? x.ids.includes(id) : x.id === id)) : null;
     if (offIt) { S.toast(`Ai scos <b>${offIt.label}</b> din joc. Apasă pe una dintre zonele colorate.`, "info"); return; }
     if (!ok && !isCand(set, id)) { S.toast(set.map === "phys" ? "Apasă pe una dintre formele colorate de pe hartă." : "Apasă pe una dintre zonele din joc.", "info"); return; }

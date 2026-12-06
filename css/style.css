@@ -567,3 +567,6 @@ a.mopt:hover{background:var(--blueL);color:var(--blue2)}
 /* Dunărea ca reper în tema „Afluenții Dunării”: nu se apasă, are nume */
 .map .lineg.ctxriv{pointer-events:none} .map .lineg.ctxriv .hit{display:none} .map .lineg.ctxriv .ln{stroke:#6b9ac6;stroke-width:3.6;stroke-opacity:.75}
 .map .lbl.ctxl{fill:#4a6e91;font-style:italic;font-weight:600;letter-spacing:.03em}
+.m-phys .isl.grpov{fill:transparent;stroke:none;pointer-events:none}
+.m-phys .isl.grpov.off,.m-phys .isl.grpov.hov,.m-phys .isl.grpov.dim{fill:transparent!important;stroke:none!important;filter:none}
+.m-phys .inset .landp{pointer-events:none}

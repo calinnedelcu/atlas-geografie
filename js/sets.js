@@ -88,8 +88,8 @@ const Sets = {};
     ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce peninsulă este colorată?",
     setup: m => m.mode(["pens"]) };
   S["fz-ins"] = { grp: "fizic", label: "Insule", icon: "🏝️", map: "phys", kind: "shape", noun: "insula",
-    items: P.isls.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
-    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce insulă este colorată?",
+    items: P.isls.map(p => ({ id: p.id, label: p.n, members: p.members, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
+    ask: i => `Unde ${/^Insulele/.test(i.label) ? "sunt" : "este"} <b>${i.label}</b>?`, q: "Ce insulă este colorată?",
     setup: m => m.mode(["isls"]) };
   S["fz-str"] = { grp: "fizic", label: "Strâmtori", icon: "⚓", map: "phys", kind: "line", noun: "strâmtoarea",
     items: P.straits.map(p => ({ id: p.id, label: p.n, info: `<h3>${p.n}</h3>${physNote(p.n)}` })),
@@ -136,7 +136,7 @@ const Sets = {};
     items: mixFix([...S["fz-mari"].items.map(i => ({ ...i, nm: i.label, k: "shape", t: "mare", src: "fz-mari" })), ...S["fz-pen"].items.map(i => ({ ...i, nm: named(i, "peninsula"), k: "shape", t: "pen", src: "fz-pen" })),
       ...S["fz-ins"].items.map(i => ({ ...i, nm: named(i, "insula"), k: "shape", t: "ins", src: "fz-ins" })), ...S["fz-str"].items.map(i => ({ ...i, nm: named(i, "strâmtoarea"), k: "line", t: "str", src: "fz-str" }))]),
     types: [["mare", "Mări, golfuri, oceane"], ["pen", "Peninsule"], ["ins", "Insule"], ["str", "Strâmtori"]], tn: { mare: "o mare", pen: "o peninsulă", ins: "o insulă", str: "o strâmtoare" },
-    ask: i => `Unde este <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
+    ask: i => `Unde ${/^Insulele/.test(i.label) ? "sunt" : "este"} <b>${i.label}</b>?`, q: "Ce e marcat pe hartă?",
     setup: m => m.mode(["seas", "oceans", "pens", "isls", "straits"]) };
 
   /* alegeri rapide: reședințele care NU au același nume ca județul (Argeș → Pitești) */
@@ -162,7 +162,7 @@ const Sets = {};
     /* toate lacurile din caiet, cu tipul lor (glaciarele separat: de calotă / montane) */
     "lac": { label: "Lac ↔ tip de lac", grp: "ape", pairs: [["Ladoga", "glaciar de calotă"], ["Onega", "glaciar de calotă"], ["Vänern", "glaciar de calotă"], ["Vättern", "glaciar de calotă"], ["Mälaren", "glaciar de calotă"], ["Como", "glaciar montan"], ["Maggiore", "glaciar montan"], ["Garda", "glaciar montan"], ["Geneva (Leman)", "glaciar montan"], ["Boden (Constanța)", "glaciar montan"], ["Bucura", "glaciar montan"], ["Zănoaga", "glaciar montan"], ["Bâlea", "glaciar montan"], ["Ohrid", "tectonic"], ["Prespa", "tectonic"], ["Sfânta Ana", "vulcanic"], ["Albano", "vulcanic"], ["Bolsena", "vulcanic"], ["Nemi", "vulcanic"], ["Plitvice", "carstic"], ["Zătonul", "carstic"], ["Ochiul Beiului", "carstic"], ["Iezerul Ighiel", "carstic"], ["Vărășoaia", "carstic"], ["Lacul Roșu", "de baraj natural"], ["Cuejdel", "de baraj natural"], ["Razim–Sinoe", "litoral"], ["Laguna Veneției", "litoral"], ["Limanele dobrogene", "litoral"]] },
     "dun-af": { label: "Afluent ↔ sectorul Dunării", grp: "ape", pairs: GEO.DAN_AF_ALL.map(([n, s]) => [n, ["superior", "mijlociu", "inferior"][s]]) },
-    "ins-tara": { label: "Insulă ↔ țara căreia îi aparține", grp: "fizic", pairs: [["Sicilia", "Italia"], ["Sardinia", "Italia"], ["Corsica", "Franța"], ["Creta", "Grecia"], ["Rodos", "Grecia"], ["Corfu", "Grecia"], ["Mallorca", "Spania"], ["Ibiza", "Spania"], ["Gotland", "Suedia"], ["Öland", "Suedia"], ["Bornholm", "Danemarca"], ["Zealand", "Danemarca"], ["Saaremaa", "Estonia"], ["Rügen", "Germania"], ["Madeira", "Portugalia"], ["Azore", "Portugalia"], ["Lofoten", "Norvegia"], ["Svalbard", "Norvegia"], ["Åland", "Finlanda"], ["Insula Man", "Regatul Unit"]] },
+    "ins-tara": { label: "Insulă ↔ țara căreia îi aparține", grp: "fizic", pairs: [["Sicilia", "Italia"], ["Sardinia", "Italia"], ["Corsica", "Franța"], ["Creta", "Grecia"], ["Rodos", "Grecia"], ["Corfu", "Grecia"], ["Insulele Ciclade", "Grecia"], ["Mallorca", "Spania"], ["Insulele Baleare", "Spania"], ["Gotland", "Suedia"], ["Zealand (Sjælland)", "Danemarca"], ["Insulele Feroe", "Danemarca"], ["Madeira", "Portugalia"], ["Insulele Azore", "Portugalia"], ["Svalbard", "Norvegia"], ["Novaia Zemlea", "Rusia"], ["Marea Britanie", "Regatul Unit"]] },
     "str-mari": { label: "Strâmtoare ↔ ce leagă", grp: "fizic", pairs: [["Gibraltar", "Atlantic – Mediterana"], ["Bosfor", "M. Neagră – M. Marmara"], ["Dardanele", "M. Marmara – M. Egee"], ["Kerci", "M. Azov – M. Neagră"], ["Messina", "Sicilia – Italia"], ["Bonifacio", "Corsica – Sardinia"], ["Öresund", "Danemarca – Suedia"], ["Pas-de-Calais", "Marea Britanie – Franța"], ["Otranto", "M. Adriatică – M. Ionică"]] }
   };
 
